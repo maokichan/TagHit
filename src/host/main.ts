@@ -313,7 +313,7 @@ function registerHandlers(): void {
         if (!item || item.kind !== 'file') throw new DomainError('NOT_FOUND', `文件条目不存在（${itemId}）`)
         if (!isAudioExt(item.title)) return null
         const stat = await nodeFs.stat(item.sourceUri)
-        if (!stat.exists || stat.kind !== 'file') {
+        if (stat.status !== 'exists' || stat.kind !== 'file') {
           throw new DomainError('NOT_FOUND', `文件已不在磁盘上（${item.sourceUri}）`)
         }
         const meta = await readAudioMeta(item.sourceUri)
@@ -325,7 +325,7 @@ function registerHandlers(): void {
         try {
           const lrcPath = join(dirname(item.sourceUri), `${item.title.replace(/\.[^.]+$/, '')}.lrc`)
           const lrcStat = await nodeFs.stat(lrcPath)
-          if (lrcStat.exists && lrcStat.kind === 'file') {
+          if (lrcStat.status === 'exists' && lrcStat.kind === 'file') {
             const text = new TextDecoder('utf-8').decode(await nodeFs.readHead(lrcPath, TEXT_MAX_BYTES))
             if (text !== '') lyrics = text
           }
@@ -341,12 +341,14 @@ function registerHandlers(): void {
           mkdirSync(dir, { recursive: true })
           previewUri = join(dir, `${item.contentHash}.${meta.cover.ext}`)
           writeFileSync(previewUri, meta.cover.bytes)
-          await recordThumbnail(services, {
-            contentHash: item.contentHash,
-            previewUri,
-            width: meta.cover.width,
-            height: meta.cover.height,
-          })
+          // 封面尺寸**不回写**：width/height 是媒体文件固有尺寸语义（图片/视频才落），
+          // 内嵌封面尺寸不属于音频条目本身（审计 #5 小项；旧版曾把封面尺寸写进这两列）
+          await recordThumbnail(services, { contentHash: item.contentHash, previewUri })
+        } else if (previewUri != null && item.contentHash != null &&
+                   /^[0-9a-f]{64}$/.test(item.contentHash) &&
+                   (item.width != null || item.height != null)) {
+          // 存量清洗：旧版写进的封面尺寸一次性清零（幂等——清过即不再进本分支）
+          await recordThumbnail(services, { contentHash: item.contentHash, previewUri })
         }
         return { tags: meta.tags, previewUri, lyrics }
       })()

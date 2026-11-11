@@ -18,9 +18,16 @@ export interface FsEntry {
   message?: string
 }
 
-/** 元数据查询结果；不存在时 exists=false，其余字段缺省。 */
+/**
+ * 元数据查询结果（三态）：调用方必须按 status 分流，不得把「读不到」当「已消失」。
+ * - `exists`：可读，事实字段（kind/size/modifiedAt）按适用填充；
+ * - `absent`：**确证不存在**（ENOENT 级）；
+ * - `unreadable`：读不到且存否不可判定（权限/IO/网络抖动）——读不到 ≠ 已消失（D24）。
+ */
 export interface FsStat {
-  exists: boolean
+  status: 'exists' | 'absent' | 'unreadable'
+  /** status='unreadable' 时的原因（日志与摘要用）。 */
+  message?: string
   kind?: 'file' | 'dir'
   /** 字节数（文件）；目录或不存在时缺省。 */
   size?: number
@@ -36,7 +43,11 @@ export interface FileSystem {
    */
   walk(root: string): AsyncIterable<FsEntry>
 
-  /** 单路径元数据；路径不存在 → { exists: false }，不抛错。 */
+  /**
+   * 单路径元数据；**不抛错**：路径确证不存在 → { status: 'absent' }；
+   * 读不到（权限/IO/锁定/网络抖动）→ { status: 'unreadable', message }。
+   * 两态必须区分：消失判定把 absent 当消失、把 unreadable 退出判定（D24）。
+   */
   stat(path: string): Promise<FsStat>
 
   /**

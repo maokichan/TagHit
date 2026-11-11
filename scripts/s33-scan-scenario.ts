@@ -86,6 +86,7 @@ export async function runScanScenario(store: Store): Promise<void> {
       itemsUpdated: 0,
       itemsMissing: 0,
       itemsDiscarded: 0,
+      itemsUnjudged: 0,
       dirsUnreadable: 0,
       filesUnreadable: 0,
     },
@@ -122,6 +123,7 @@ export async function runScanScenario(store: Store): Promise<void> {
       itemsUpdated: 1, // photo2 内容变更
       itemsMissing: 1, // sub/video.mp4 消失 → missing（keep）
       itemsDiscarded: 0,
+      itemsUnjudged: 0,
       dirsUnreadable: 0,
       filesUnreadable: 0,
     },
@@ -156,6 +158,7 @@ export async function runScanScenario(store: Store): Promise<void> {
       itemsUpdated: s3.itemsUpdated,
       itemsMissing: s3.itemsMissing,
       itemsDiscarded: s3.itemsDiscarded,
+      itemsUnjudged: s3.itemsUnjudged,
       dirsUnreadable: s3.dirsUnreadable,
       filesUnreadable: s3.filesUnreadable,
     },
@@ -168,6 +171,7 @@ export async function runScanScenario(store: Store): Promise<void> {
       itemsUpdated: 0,
       itemsMissing: 1,
       itemsDiscarded: 0,
+      itemsUnjudged: 0,
       dirsUnreadable: 0,
       filesUnreadable: 0,
     },
@@ -193,6 +197,7 @@ export async function runScanScenario(store: Store): Promise<void> {
       itemsUpdated: 0,
       itemsMissing: 0,
       itemsDiscarded: 0,
+      itemsUnjudged: 0,
       dirsUnreadable: 0,
       filesUnreadable: 0,
     },
@@ -235,6 +240,7 @@ export async function runScanScenario(store: Store): Promise<void> {
       itemsUpdated: 0,
       itemsMissing: 0,
       itemsDiscarded: 0,
+      itemsUnjudged: 0,
       dirsUnreadable: 0,
       filesUnreadable: 0,
     },
@@ -264,6 +270,7 @@ export async function runScanScenario(store: Store): Promise<void> {
       itemsUpdated: 0,
       itemsMissing: 0,
       itemsDiscarded: 1, // 仅 video（先前已 missing、磁盘已无）
+      itemsUnjudged: 0,
       dirsUnreadable: 0,
       filesUnreadable: 0,
     },
@@ -411,6 +418,39 @@ export async function runScanScenario(store: Store): Promise<void> {
     asFile(await findItemByUri(store, 'R:/库/photo2.jpg')).status,
     'missing',
     '⑧ photo2 条目状态 missing'
+  )
+
+  // ---- ⑨ 判定期读不到（FsStat 三态）：absent 才算消失，unreadable 退出判定 ----------
+  // photo3 从规格中移除且注入 stat unreadable（存否不可判定的等价物：walk 未见、
+  // 判定时刻读不到）。修复前消失判定拿「不存在」折叠「读不到」，discard 策略会把
+  // 仍存在的文件对应条目级联删掉（审计 #5 误删面）——三态后 unreadable 退出判定。
+  const fsStale = createMemoryFileSystem(
+    {
+      'R:/库/moved/photo1.jpg': 'JPGDATA-111-AAAAAAAAAAAAAAAA',
+      'R:/库/locked/deep.jpg': 'JPGDATA-999-LOCKEDLOCKEDLOCKED',
+      'R:/库/keepout/secret.jpg': 'JPGDATA-KEEP-KEEPKEEPKEEPKEEP',
+    },
+    { unreadableFiles: ['R:/库/photo3.jpg'] }
+  )
+  const s9 = await scanWorkspace(svc, fsStale, 'ws-scan')
+  assertEqual(s9.itemsUnjudged, 1, '⑨ 判定期 unreadable：退出消失判定并计入 itemsUnjudged')
+  assertEqual(s9.filesUnreadable, 0, '⑨ 未进采集面（walk 未见），不计 filesUnreadable——两条计数分离')
+  assertEqual(s9.itemsMissing, 0, '⑨ 读不到的条目不标 missing')
+  assertEqual(
+    asFile(await findItemByUri(store, 'R:/库/photo3.jpg')).status,
+    'active',
+    '⑨ 读不到 ≠ 已消失：条目保持 active'
+  )
+
+  // ---- ⑩ discard 策略下的同一场景：误删面回归 -----------------------------
+  const s10 = await scanWorkspace(svc, fsStale, 'ws-scan', { missing: 'discard' })
+  assertEqual(s10.itemsUnjudged, 1, '⑩ discard 策略下 unreadable 同样退出判定')
+  assertEqual(s10.itemsDiscarded, 1, '⑩ 只删确证消失的条目（photo2）')
+  assert((await findItemByUri(store, 'R:/库/photo3.jpg')) != null, '⑩ 读不到的条目不被 discard 误删（审计 #5 误删面回归）')
+  assertEqual(
+    (await store.queryItems({ underDirPath: 'R:/库/photo2.jpg' })).length,
+    0,
+    '⑩ 确证消失的条目按 discard 删除'
   )
 
   console.log(`\nSCAN CHECKS PASSED（断言执行 ${executedAsserts} 个）`)

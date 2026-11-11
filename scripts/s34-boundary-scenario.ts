@@ -140,7 +140,11 @@ export async function runBoundaryScenario(store: Store): Promise<void> {
   )
   const moved = await moveFsEntry(svc, fs, ws.id, 'D:/库/a.jpg', 'D:/库/sub', '改名.jpg')
   assert(moved.to === 'D:/库/sub/改名.jpg', '④ 正常改名移动返回落位路径')
-  assert((await fs.stat('D:/库/sub/改名.jpg')).exists && !(await fs.stat('D:/库/a.jpg')).exists, '④ 磁盘已迁移')
+  assert(
+    (await fs.stat('D:/库/sub/改名.jpg')).status === 'exists' &&
+      (await fs.stat('D:/库/a.jpg')).status === 'absent',
+    '④ 磁盘已迁移（FsStat 三态：exists/absent）'
+  )
 
   await assertDomain(
     () => trashFsEntry(svc, fs, trash, ws.id, 'D:/库/不存在.jpg'),

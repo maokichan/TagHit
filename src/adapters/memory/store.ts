@@ -490,7 +490,7 @@ export class MemoryStore implements Store {
       const arr = [...set].sort()
       for (let i = 0; i < arr.length; i++) {
         for (let k = i + 1; k < arr.length; k++) {
-          const key = `${arr[i]} ${arr[k]}`
+          const key = pairKey(arr[i], arr[k])
           pairCount.set(key, (pairCount.get(key) ?? 0) + 1)
         }
       }
@@ -502,7 +502,7 @@ export class MemoryStore implements Store {
         for (let k = i + 1; k < ids.length; k++) {
           const a = ids[i]!
           const b = ids[k]!
-          if ((pairCount.get(`${a} ${b}`) ?? 0) === 0) {
+          if ((pairCount.get(pairKey(a, b)) ?? 0) === 0) {
             rows.push({ a, b, together: 0, aCount: present.get(a) ?? 0, bCount: present.get(b) ?? 0 })
           }
         }
@@ -515,7 +515,7 @@ export class MemoryStore implements Store {
     }
     const rows: TagPairStat[] = []
     for (const [key, together] of pairCount) {
-      const [a, b] = key.split(' ')
+      const [a, b] = key.split('\u0000')
       rows.push({ a: a!, b: b!, together, aCount: present.get(a!) ?? 0, bCount: present.get(b!) ?? 0 })
     }
     rows.sort((x, y) => y.together - x.together || (x.a < y.a ? -1 : 1))

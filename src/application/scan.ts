@@ -20,6 +20,8 @@
  * → 跳过该文件并计入摘要。两者一律**不参与消失判定**——读不到 ≠ 已消失。
  * 消失判定另有两条纪律：用户排除的目录节点行**保留**（排除意图是用户资产，D27）；
  * 目录重现时其排除状态因此仍在。
+ * 判定时刻同规则收口：消失判定逐条 stat 走 FsStat 三态——absent 才算消失，
+ * unreadable（walk 之后才变不可读）退出判定计入 `itemsUnjudged`（宁误保留不误删）。
  *
  * 浏览可见性派生所需节点状态即由本用例维护；挂载/卸载来源根也在此（薄封装）。
  */
@@ -48,6 +50,11 @@ export interface ScanSummary {
   itemsUpdated: number
   itemsMissing: number
   itemsDiscarded: number
+  /**
+   * 消失判定时读不到（stat → unreadable）而退出判定的条目数：
+   * 读不到 ≠ 已消失（D24），这些条目不改状态、不删除，留给下次扫描。
+   */
+  itemsUnjudged: number
   /**
    * 本次不可读的目录数（权限/IO/根不存在）：其子树被跳过。
    * 这些子树**不参与消失判定**（节点行保留、条目不改状态），故摘要里的 missing/removed 不含它们。
@@ -81,7 +88,7 @@ async function takeClaimable(
     if (candidate == null || claimedIds.has(candidate.id)) continue
     let gone = false
     try {
-      gone = !(await fs.stat(candidate.sourceUri)).exists
+      gone = (await fs.stat(candidate.sourceUri)).status === 'absent'
     } catch {
       gone = false
     }
@@ -100,7 +107,8 @@ async function takeClaimable(
 async function readFileFacts(fs: FileSystem, path: string): Promise<FileFacts> {
   try {
     const stat: FsStat = await fs.stat(path)
-    if (!stat.exists) return { kind: 'gone' }
+    if (stat.status === 'absent') return { kind: 'gone' }
+    if (stat.status === 'unreadable') return { kind: 'unreadable', message: stat.message ?? '未知原因' }
     const hash = await fs.hash(path)
     // 图片：读文件头解析固有尺寸（老版 image-size 的零依赖替代；失败 → null 缺省）
     const dims = isImageFile(basename(path)) ? parseImageSize(await fs.readHead(path, 65536)) : null
@@ -133,6 +141,7 @@ export async function scanWorkspace(
     itemsUpdated: 0,
     itemsMissing: 0,
     itemsDiscarded: 0,
+    itemsUnjudged: 0,
     dirsUnreadable: 0,
     filesUnreadable: 0,
   }
@@ -283,10 +292,18 @@ export async function scanWorkspace(
 
     // 消失文件 → 按策略处理（本次已被认领的条目跳过：其路径已改写为新位置；
     // 不可读子树/文件内的条目不判定——读不到 ≠ 已消失，宁可留着让下次扫描再说）
+    // 判定时刻的 stat 也走三态（D24 收口）：absent 才算消失；unreadable（walk 之后
+    // 才变不可读——网络盘抖动/杀软锁定）退出判定，绝不误标 missing、更不误删。
     for (const [uri, item] of itemByUri) {
       if (claimedIds.has(item.id)) continue
       if (underUnreadable(uri) || unreadableFiles.has(uri)) continue
-      if ((await fs.stat(uri)).exists) continue
+      const stat = await fs.stat(uri)
+      if (stat.status === 'exists') continue
+      if (stat.status === 'unreadable') {
+        summary.itemsUnjudged++
+        console.warn(`[scan] 条目读不到（退出消失判定，不作消失处理）：${uri}（${stat.message ?? '未知原因'}）`)
+        continue
+      }
       if (policy === 'keep') {
         if (item.status !== 'missing') {
           await db.updateItem(item.id, { status: 'missing' })

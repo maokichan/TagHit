@@ -45,7 +45,7 @@ export async function readItemText(
 
   const cap = Math.max(1, Math.min(Math.floor(maxBytes), TEXT_MAX_BYTES))
   const stat = await fs.stat(item.sourceUri)
-  if (!stat.exists || stat.kind !== 'file') {
+  if (stat.status !== 'exists' || stat.kind !== 'file') {
     throw new DomainError('NOT_FOUND', `文件已不在磁盘上（${item.sourceUri}）`)
   }
   const truncated = (stat.size ?? 0) > cap

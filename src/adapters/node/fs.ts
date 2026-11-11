@@ -66,11 +66,15 @@ export class NodeFileSystem implements FileSystem {
     try {
       const st = await stat(path)
       if (st.isFile()) {
-        return { exists: true, kind: 'file', size: st.size, modifiedAt: toIso(st.mtimeMs) }
+        return { status: 'exists', kind: 'file', size: st.size, modifiedAt: toIso(st.mtimeMs) }
       }
-      return { exists: true, kind: 'dir', modifiedAt: toIso(st.mtimeMs) }
-    } catch {
-      return { exists: false }
+      return { status: 'exists', kind: 'dir', modifiedAt: toIso(st.mtimeMs) }
+    } catch (e) {
+      // 三态分流：ENOENT = 确证不存在；其余（EPERM/EIO/锁定/网络抖动）= 读不到、存否不可判定
+      // ——读不到 ≠ 已消失（D24），消失判定据此把 unreadable 退出判定，绝不误删
+      const code = (e as { code?: string } | null)?.code
+      if (code === 'ENOENT') return { status: 'absent' }
+      return { status: 'unreadable', message: errorMessage(e) }
     }
   }
 

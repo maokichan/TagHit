@@ -20,6 +20,8 @@ import {
   deleteItemCascade,
   deleteTagCascade,
   deleteWorkspaceCascade,
+  mountWorkspaceRoot,
+  unmountWorkspaceRoot,
   removeCollectionMember,
   removeGroupMember,
   renameCollection,
@@ -398,12 +400,29 @@ export async function runScenario(store: Store): Promise<void> {
     '级联删组：成员行清空'
   )
 
+  // 卸载过根的工作区删除（审计 #5 实证 bug 回归）：卸载落退役根记录 →
+  // deleteWorkspaceCascade 必须把记录一并清掉——sqlite 侧 retiredRoots.workspaceId
+  // 外键指向 workspaces，漏清删除必撞 FOREIGN KEY constraint failed；memory 侧
+  // 无外键则静默留孤儿行。两侧跑同一断言，谁漂移谁红。
+  await mountWorkspaceRoot(svc, 'ws-collect', 'R:/归档')
+  await unmountWorkspaceRoot(svc, 'ws-collect', 'R:/归档')
+  assertEqual(
+    (await store.listRetiredRoots({ workspaceId: 'ws-collect' })).length,
+    1,
+    '级联删工作区：前置——卸载已落一条退役根记录'
+  )
+
   await deleteWorkspaceCascade(svc, 'ws-collect')
   assert((await store.getWorkspace('ws-collect')) === null, '级联删工作区：实体删除')
   assertEqual(
     (await store.listDeclarations({ workspaceId: 'ws-collect' })).length,
     0,
     '级联删工作区：声明清空'
+  )
+  assertEqual(
+    (await store.listRetiredRoots({ workspaceId: 'ws-collect' })).length,
+    0,
+    '级联删工作区：退役根记录清空（FK 实证 bug 回归，审计 #5）'
   )
 
   // 残留完整性抽查

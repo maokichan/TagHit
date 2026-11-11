@@ -147,6 +147,9 @@ export async function rootManagement(
  * 安全性由构造保证：候选集恒为「当前脱根条目」，再按 dirPath 收窄——即使调用方传入
  * 某个来源根路径，也不会删到任何仍在根下的条目。dirPath 恰好等于某条退役记录路径时，
  * 记录一并收尾（其条目已清空，记录失去意义）。
+ *
+ * 候选查询与删除同在一个事务内（审计 #5 小项）：原先查询在事务外，「候选恒为脱根条目」
+ * 的构造保证跨 await 不成立（TOCTOU）——移入事务后查询与删除读同一快照。
  */
 export async function cleanupDetachedItems(
   svc: AppServices,
@@ -159,16 +162,16 @@ export async function cleanupDetachedItems(
     kinds: ['file'],
     ...(scope != null ? { underDirPath: scope } : {}),
   }
-  // 候选已由 kinds + notUnderAnyDir 限定为素材条目（file-only 契约），id 直接映射
-  const ids = (await svc.store.queryItems(query)).map((h) => h.item.id)
-  if (ids.length > 0) {
-    await svc.store.transaction(async (db) => {
-      for (const id of ids) await deleteItemIn(db, id)
-    })
-  }
-  if (scope != null) {
-    const records = await svc.store.listRetiredRoots({ workspaceId })
-    if (records.some((r) => r.path === scope)) await svc.store.removeRetiredRoot(workspaceId, scope)
-  }
-  return { deleted: ids.length }
+  let deleted = 0
+  await svc.store.transaction(async (db) => {
+    // 候选已由 kinds + notUnderAnyDir 限定为素材条目（file-only 契约），id 直接映射
+    const ids = (await db.queryItems(query)).map((h) => h.item.id)
+    for (const id of ids) await deleteItemIn(db, id)
+    deleted = ids.length
+    if (scope != null) {
+      const records = await db.listRetiredRoots({ workspaceId })
+      if (records.some((r) => r.path === scope)) await db.removeRetiredRoot(workspaceId, scope)
+    }
+  })
+  return { deleted }
 }

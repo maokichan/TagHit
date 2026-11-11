@@ -77,19 +77,28 @@ function mimeFor(file: string): string {
  * 实现在 host/pathGate.ts（与拖出交付共用；缓存/失效规则见那里）。
  */
 
-/** 从 opaque URL 原始字符串提取本地路径：taghit-file:///C%3A/Users/... → C:\Users\... */
-function extractPath(rawUrl: string): string {
+/** 从 opaque URL 原始字符串提取本地路径：taghit-file:///C%3A/Users/... → C:\Users\...
+ *  解码失败（文件名含裸 % 等畸形编码）→ null，由调用方 400 拒绝——不抛错炸 handler（审计 #5 小项）。 */
+function extractPath(rawUrl: string): string | null {
   const stripped = rawUrl
     .replace(/^[a-z][a-z0-9+.-]*:\/\/+/, '')
     .replace(/^[a-z][a-z0-9+.-]*:/, '')
     .replace(/^\/+/, '')
-  return normalize(decodeURIComponent(stripped))
+  try {
+    return normalize(decodeURIComponent(stripped))
+  } catch {
+    return null
+  }
 }
 
 /** app ready 后调用：注册协议 handler（白名单 + Range 切片 + CORS）。 */
 export function registerTaghitFileProtocol(services: AppServices): void {
   protocol.handle(TAGHIT_FILE_SCHEME, async (request) => {
     const normalized = extractPath(request.url)
+    if (normalized == null) {
+      console.warn(`[protocol] URL 解码失败（畸形编码，拒绝）：${request.url}`)
+      return new Response('bad request', { status: 400 })
+    }
     if (!(await isPathAllowed(services, normalized))) {
       console.warn(`[protocol] 拒绝访问路径: ${normalized}`)
       return new Response('forbidden', { status: 403 })

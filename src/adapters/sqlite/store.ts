@@ -271,19 +271,25 @@ export class SqliteStore implements Store {
 
   /**
    * 显式迁移：按 `PRAGMA user_version` 决定是否要跑步骤，跑完写上版本号。
-   * 步骤自身仍容忍"列已存在"——旧库没有版本位（user_version=0）时列可能已齐；
-   * 版本位保证的是**以后不再重复尝试**，并给后续步骤一个可判定的起点。
+   * 列存在性用 `pragma table_info` 判定（旧库没有版本位时列可能已齐）——
+   * 不再 catch 吞异常：ALTER 的真失败（磁盘满等）就地抛出，且 user_version
+   * 只在步骤全部成功后写（失败不写，下次启动重试；吞错 + 无条件写版本位会让
+   * 列永久缺失且后续迁移跳过——审计 #5 小项）。
    */
   private migrate(): void {
     const from = this.readSchemaVersion()
     if (from >= SCHEMA_VERSION) return
     // v1：items 的派生列——v0.2.4 之前无 width/height，v0.2.9 之前无 previewUri
-    for (const column of ['width INTEGER', 'height INTEGER', 'previewUri TEXT']) {
-      try {
-        this.db.exec(`ALTER TABLE items ADD COLUMN ${column}`)
-      } catch {
-        /* 列已存在 */
-      }
+    const present = new Set(
+      (this.all('PRAGMA table_info(items)', []) as Row[]).map((r) => String(r.name))
+    )
+    const wanted: Array<[string, string]> = [
+      ['width', 'width INTEGER'],
+      ['height', 'height INTEGER'],
+      ['previewUri', 'previewUri TEXT'],
+    ]
+    for (const [name, ddl] of wanted) {
+      if (!present.has(name)) this.db.exec(`ALTER TABLE items ADD COLUMN ${ddl}`)
     }
     this.db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
   }
@@ -444,8 +450,11 @@ export class SqliteStore implements Store {
   }
 
   async deleteTag(id: Id): Promise<void> {
-    this.run('DELETE FROM tag_profiles WHERE tagId = ?', [id]) // 主页文档随标签行销毁（对称级联，见 ports/store.ts）
-    if (this.run('DELETE FROM tags WHERE id = ?', [id]).changes === 0) throw notFound('标签', id)
+    // 两语句（主页文档随行 + 实体行）包内部事务：自立原子性（审计 #5 小项）
+    this.inTx(() => {
+      this.run('DELETE FROM tag_profiles WHERE tagId = ?', [id]) // 主页文档随标签行销毁（对称级联，见 ports/store.ts）
+      if (this.run('DELETE FROM tags WHERE id = ?', [id]).changes === 0) throw notFound('标签', id)
+    })
   }
 
   async getTag(id: Id): Promise<Tag | null> {
@@ -513,21 +522,25 @@ export class SqliteStore implements Store {
       previewUri?: string | null
     }
   ): Promise<void> {
-    const row = this.get('SELECT * FROM items WHERE id = ?', [id])
-    if (!row) throw notFound('条目', id)
-    if (patch.title !== undefined) this.run('UPDATE items SET title = ? WHERE id = ?', [patch.title, id])
-    if (row.kind === 'file') {
-      if (patch.sourceUri !== undefined) this.run('UPDATE items SET sourceUri = ? WHERE id = ?', [patch.sourceUri, id])
-      if (patch.status !== undefined) this.run('UPDATE items SET status = ? WHERE id = ?', [patch.status, id])
-      if (patch.contentHash !== undefined) this.run('UPDATE items SET contentHash = ? WHERE id = ?', [patch.contentHash, id])
-      if (patch.size !== undefined) this.run('UPDATE items SET size = ? WHERE id = ?', [patch.size, id])
-      if (patch.fileModifiedAt !== undefined) {
-        this.run('UPDATE items SET fileModifiedAt = ? WHERE id = ?', [patch.fileModifiedAt, id])
+    // 自立原子性（审计 #5 小项）：patch 至多 8 条 UPDATE，包内部事务——
+    // 外显事务内（depth>0）直执行，顶层调用时不再依赖「驱动同步所以天然原子」的隐式前提
+    this.inTx(() => {
+      const row = this.get('SELECT * FROM items WHERE id = ?', [id])
+      if (!row) throw notFound('条目', id)
+      if (patch.title !== undefined) this.run('UPDATE items SET title = ? WHERE id = ?', [patch.title, id])
+      if (row.kind === 'file') {
+        if (patch.sourceUri !== undefined) this.run('UPDATE items SET sourceUri = ? WHERE id = ?', [patch.sourceUri, id])
+        if (patch.status !== undefined) this.run('UPDATE items SET status = ? WHERE id = ?', [patch.status, id])
+        if (patch.contentHash !== undefined) this.run('UPDATE items SET contentHash = ? WHERE id = ?', [patch.contentHash, id])
+        if (patch.size !== undefined) this.run('UPDATE items SET size = ? WHERE id = ?', [patch.size, id])
+        if (patch.fileModifiedAt !== undefined) {
+          this.run('UPDATE items SET fileModifiedAt = ? WHERE id = ?', [patch.fileModifiedAt, id])
+        }
+        if (patch.width !== undefined) this.run('UPDATE items SET width = ? WHERE id = ?', [patch.width, id])
+        if (patch.height !== undefined) this.run('UPDATE items SET height = ? WHERE id = ?', [patch.height, id])
+        if (patch.previewUri !== undefined) this.run('UPDATE items SET previewUri = ? WHERE id = ?', [patch.previewUri, id])
       }
-      if (patch.width !== undefined) this.run('UPDATE items SET width = ? WHERE id = ?', [patch.width, id])
-      if (patch.height !== undefined) this.run('UPDATE items SET height = ? WHERE id = ?', [patch.height, id])
-      if (patch.previewUri !== undefined) this.run('UPDATE items SET previewUri = ? WHERE id = ?', [patch.previewUri, id])
-    }
+    })
   }
 
   async deleteItem(id: Id): Promise<void> {
@@ -849,16 +862,19 @@ export class SqliteStore implements Store {
   }
 
   async removeWorkspaceRoot(workspaceId: Id, path: string): Promise<void> {
-    this.requireWorkspace(workspaceId)
-    this.run('DELETE FROM workspaceRoots WHERE workspaceId = ? AND path = ?', [workspaceId, path])
-    // 删该来源根下的整棵节点树（dirPath == path 或其下）；路径段匹配的 SQL 译文（domain/paths.isUnderDir）
-    const prefix = `${path}/`
-    this.run('DELETE FROM pathNodes WHERE workspaceId = ? AND (dirPath = ? OR substr(dirPath, 1, ?) = ?)', [
-      workspaceId,
-      path,
-      prefix.length,
-      prefix,
-    ])
+    // 两语句（根行 + 整棵节点树）包内部事务：自立原子性（审计 #5 小项）
+    this.inTx(() => {
+      this.requireWorkspace(workspaceId)
+      this.run('DELETE FROM workspaceRoots WHERE workspaceId = ? AND path = ?', [workspaceId, path])
+      // 删该来源根下的整棵节点树（dirPath == path 或其下）；路径段匹配的 SQL 译文（domain/paths.isUnderDir）
+      const prefix = `${path}/`
+      this.run('DELETE FROM pathNodes WHERE workspaceId = ? AND (dirPath = ? OR substr(dirPath, 1, ?) = ?)', [
+        workspaceId,
+        path,
+        prefix.length,
+        prefix,
+      ])
+    })
   }
 
   async listWorkspaceRoots(workspaceId: Id): Promise<WorkspaceRoot[]> {

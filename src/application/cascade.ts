@@ -7,7 +7,7 @@
  * - 条目：清挂载与所在作品的成员行；
  * - 作品：清成员行 → 删作品行 → 级联删锚条目（先删引用方，兼容 SQLite 外键）；
  * - 组：清组成员行；
- * - 工作区：清来源根（含节点树）与声明行。
+ * - 工作区：清来源根（含节点树）、退役根记录与声明行。
  */
 
 import { DomainError } from '../domain/index.ts'
@@ -75,9 +75,15 @@ export async function deleteGroupCascade(svc: AppServices, groupId: Id): Promise
 
 export async function deleteWorkspaceCascade(svc: AppServices, workspaceId: Id): Promise<void> {
   await svc.store.transaction(async (db) => {
-    // 来源根（含其节点树）与遗留节点先清，避免 SQLite 外键违约
+    // 来源根（含其节点树）与遗留节点先清，避免 SQLite 外键违约；
+    // 退役根记录随工作区一并收尾（retiredRoots.workspaceId 外键指向 workspaces，
+    // 漏清则卸载过根的工作区删除必撞 FK——审计 #5 实证 bug；记录归属工作区，工作区亡则记录亡，
+    // 条目本身全局保留，在其他工作区视角转为「无记录残留」）
     for (const root of await db.listWorkspaceRoots(workspaceId)) {
       await db.removeWorkspaceRoot(workspaceId, root.path)
+    }
+    for (const retired of await db.listRetiredRoots({ workspaceId })) {
+      await db.removeRetiredRoot(workspaceId, retired.path)
     }
     for (const node of await db.listPathNodes({ workspaceId })) {
       await db.deletePathNode(workspaceId, node.dirPath)

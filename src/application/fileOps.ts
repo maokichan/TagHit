@@ -50,12 +50,17 @@ export async function moveFsEntry(
     throw new DomainError('INVALID', '来源根目录本身不支持移动（请卸载后重新挂载）')
   }
   const st = await fs.stat(from)
-  if (!st.exists) {
-    throw new DomainError('NOT_FOUND', `源路径不存在（${from}）`)
+  if (st.status !== 'exists') {
+    throw new DomainError(
+      'NOT_FOUND',
+      st.status === 'absent' ? `源路径不存在（${from}）` : `源路径不可读（${from}）`
+    )
   }
-  if ((await fs.stat(to)).exists) {
+  const toStat = await fs.stat(to)
+  if (toStat.status === 'exists') {
     throw new DomainError('CONFLICT', `目标已存在（${to}）`)
   }
+  // 目标 unreadable 时跳过存在预检直落 rename：存否不可判定，真实 IO 错误由 rename 如实浮出
   if (st.kind === 'dir' && isUnderDir(from, to)) {
     throw new DomainError('INVALID', '目录不能移入自身子树')
   }
@@ -97,9 +102,10 @@ export async function trashFsEntry(
   if (roots.some((r) => r.path === p)) {
     throw new DomainError('INVALID', '来源根目录本身不支持删除（请卸载来源根）')
   }
-  if (!(await fs.stat(p)).exists) {
+  if ((await fs.stat(p)).status === 'absent') {
     throw new DomainError('NOT_FOUND', `路径不存在（${p}）`)
   }
+  // unreadable 不拦：存否不可判定，trash 失败时由真实 IO 错误浮出
   await trash.trash(p)
   // **删除即删除**（用户裁决）：应用内删除 = 条目记录级联清除（标签/作品成员随行），
   // 不是标缺失——标签是可再生信息，文件本身在系统回收站可寻回；反悔后重扫按新条目收录。

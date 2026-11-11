@@ -25,6 +25,12 @@ export interface MemoryFsOptions {
    * 与 badFiles 的区别是语义：这一种确实消失了，应交给消失判定按策略处理。
    */
   ghostFiles?: readonly string[]
+  /**
+   * 声明"判定时刻读不到"的文件：walk 照常列出，但 stat 报 unreadable（存否不可判定的等价物）。
+   * 与 badFiles 的区别：badFiles 是采集期 hash/readHead 失败，这一种是 stat 本身读不到——
+   * 校准「消失判定把 unreadable 退出判定」（D24：读不到 ≠ 已消失，宁误保留不误删）。
+   */
+  unreadableFiles?: readonly string[]
 }
 
 const T0 = '2026-09-05T00:00:00.000Z'
@@ -43,12 +49,15 @@ export class MemoryFileSystem implements FileSystem {
   private readonly badFiles: Set<string>
   /** 注入的消失文件（归一化）：walk 会列出，stat 报不存在。 */
   private readonly ghostFiles: Set<string>
+  /** 注入的判定时刻读不到文件（归一化）：walk 会列出，stat 报 unreadable。 */
+  private readonly unreadableFiles: Set<string>
 
   constructor(spec: MemoryFsSpec, options: MemoryFsOptions = {}) {
     this.entries = new Map()
     this.unreadable = new Set((options.unreadable ?? []).map(normalize))
     this.badFiles = new Set((options.badFiles ?? []).map(normalize))
     this.ghostFiles = new Set((options.ghostFiles ?? []).map(normalize))
+    this.unreadableFiles = new Set((options.unreadableFiles ?? []).map(normalize))
     for (const [raw, value] of Object.entries(spec)) {
       const path = normalize(raw)
       this.ensureParents(path)
@@ -88,12 +97,15 @@ export class MemoryFileSystem implements FileSystem {
 
   async stat(path: string): Promise<FsStat> {
     const p = normalize(path)
-    if (this.ghostFiles.has(p)) return { exists: false } // 注入：遍历后消失
+    if (this.unreadableFiles.has(p)) {
+      return { status: 'unreadable', message: 'EACCES（注入）' } // 注入：判定时刻读不到，存否不可判定
+    }
+    if (this.ghostFiles.has(p)) return { status: 'absent' } // 注入：遍历后消失
     const value = this.entries.get(p)
-    if (value === undefined) return { exists: false }
-    if (value === null) return { exists: true, kind: 'dir', modifiedAt: T0 }
+    if (value === undefined) return { status: 'absent' }
+    if (value === null) return { status: 'exists', kind: 'dir', modifiedAt: T0 }
     return {
-      exists: true,
+      status: 'exists',
       kind: 'file',
       size: value.byteLength,
       modifiedAt: T0,
