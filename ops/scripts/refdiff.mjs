@@ -1,3 +1,12 @@
+/* ops-contract:
+name: refdiff
+family: probe
+purpose: 引用对账钓竿（基线 ↔ 工作树链接计数差；引用治理操典 §4.2 本仓落法）
+invoke: node ops/scripts/refdiff.mjs <基线commit>
+modes: ["(default)=对账报告：只钓损伤面，不挡提交"]
+params:
+*/
+
 /**
  * refdiff —— 引用对账（引用治理操典 §4.2 的本仓落法；操典跨项目、存仓库外）
  *

@@ -1,3 +1,15 @@
+/* ops-contract:
+name: docIndex
+family: guard
+purpose: 路径即跟踪 + 提及既引用（引用治理；挂 pre-commit）
+invoke: node ops/scripts/docIndex.mjs check|hook
+modes: ["check=全量体检：错误挡", "hook=pre-commit 门控 + 漂移提醒"]
+params:
+  mentions-blocking = true —— 「提及未成链接」在 hook 模式是否拦截：true=拦截
+  known-roots = ["src/", "frontend/", "docs/", "ops/", "scripts/", "plugins/", ".agents/", ".githooks/"] —— 失效引用探针的已知根段
+  guess-exts = [".md", ".ts", ".mjs"] —— 无扩展名 token 的补全尝试序
+*/
+
 /**
  * docIndex —— 路径即跟踪 + 提及既引用（挂在 git pre-commit，见 .githooks/）
  *
@@ -25,16 +37,17 @@ import { execSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadConfig } from '../lib/opsconfig.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
-/** 文件级豁免单点登记于 ops/exemptions.json（path + guards + reason），按守卫名取用。 */
-const EXEMPT = JSON.parse(readFileSync(join(ROOT, 'ops', 'exemptions.json'), 'utf8'))
-  .exemptions.filter((e) => e.guards.includes('docIndex')).map((e) => e.path)
+// 生效配置：探针口径经装载器取自头注契约 + 存储覆写（ops/console.json）；豁免按名取用
+const { params, exemptions } = loadConfig(import.meta.url)
+const EXEMPT = exemptions
 const isExempt = (p) => EXEMPT.some((pre) => (pre.endsWith('/') ? p.startsWith(pre) : p === pre))
 
-/** 提及既引用：check 模式 notice（观测期）；转换批清零后把 MENTIONS_BLOCKING 翻 true，hook 拦截。 */
-const MENTIONS_BLOCKING = true
+/** 提及既引用：check 模式 notice（观测期）；转换批清零后翻 true，hook 拦截（口径住契约参数）。 */
+const MENTIONS_BLOCKING = params['mentions-blocking']
 
 const isTTY = process.stdout.isTTY
 const paint = (s, c) => (isTTY ? `\x1b[${c}m${s}\x1b[0m` : s)
@@ -96,11 +109,11 @@ const gitIgnored = (rel, dirForm = false) => {
   return result
 }
 
-/** 已知仓库根段：这些开头而解析失败的引用，大概率是文档与现实的脱钩 */
-const KNOWN_ROOTS = ['src/', 'frontend/', 'docs/', 'ops/', 'scripts/', 'plugins/', '.agents/', '.githooks/']
+/** 已知仓库根段：这些开头而解析失败的引用，大概率是文档与现实的脱钩（口径住契约参数） */
+const KNOWN_ROOTS = params['known-roots']
 
-/** 无扩展名的 token 依次补这些扩展名再试（人写路径常省 .md/.ts） */
-const GUESS_EXTS = ['.md', '.ts', '.mjs']
+/** 无扩展名的 token 依次补这些扩展名再试（人写路径常省 .md/.ts；口径住契约参数） */
+const GUESS_EXTS = params['guess-exts']
 
 /**
  * 对 token 依次按「文档目录 → 各级祖先 → 仓库根」解析，取首个存在者；

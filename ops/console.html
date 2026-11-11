@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TagHit 治理看台</title>
+<style>
+  :root {
+    --bg: #141416; --panel: #1d1d21; --line: #2c2c33; --fg: #d6d6dd; --dim: #8b8b96;
+    --accent: #4a9eff; --ok: #3fb950; --bad: #f85149; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.55 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 15px; margin: 0; color: var(--accent); white-space: nowrap; }
+  .tab { background: none; border: 1px solid transparent; color: var(--dim); padding: 4px 12px; cursor: pointer; font-size: 14px; border-radius: 6px; }
+  .tab.active { color: var(--fg); border-color: var(--line); background: var(--bg); }
+  .health { margin-left: auto; font-size: 12px; color: var(--dim); }
+  main { padding: 16px 18px 130px; max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; }
+  tr.rowbtn { cursor: pointer; }
+  tr.rowbtn:hover td { background: #202027; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; }
+  .dim { color: var(--dim); }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  .name { color: var(--accent); font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 11px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; color: var(--dim); }
+  button.act { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
+  button.act:hover { border-color: var(--accent); color: var(--accent); }
+  button.act.danger:hover { border-color: var(--bad); color: var(--bad); }
+  button.mini { padding: 1px 8px; font-size: 12px; }
+  input, select, textarea { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; }
+  input.wide { width: 100%; }
+  .kv { display: grid; grid-template-columns: 200px 1fr; gap: 4px 14px; margin: 8px 0; }
+  .step { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; }
+  .step:hover { background: #232329; }
+  .step .idx { color: var(--dim); width: 22px; text-align: right; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--dim); font-size: 13px; }
+  #outputPane { position: fixed; left: 0; right: 0; bottom: 0; background: #101013; border-top: 1px solid var(--line); z-index: 9; }
+  .output-head { display: flex; align-items: center; gap: 10px; padding: 6px 18px; font-size: 13px; color: var(--dim); }
+  .output-head span { color: var(--fg); }
+  #outputBody { margin: 0; padding: 4px 18px 12px; max-height: 300px; overflow: auto; font: 12.5px/1.5 Consolas, "Courier New", monospace; white-space: pre-wrap; }
+  .form { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 8px; align-items: center; margin-top: 10px; }
+  .empty { color: var(--dim); padding: 20px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TagHit 治理看台</h1>
+  <nav>
+    <button class="tab active" data-tab="scripts">脚本</button>
+    <button class="tab" data-tab="chains">链</button>
+    <button class="tab" data-tab="params">参数</button>
+    <button class="tab" data-tab="exemptions">豁免</button>
+  </nav>
+  <span class="health" id="storeHealth"></span>
+</header>
+
+<main>
+  <section id="tab-scripts">
+    <table>
+      <thead><tr><th>脚本</th><th>家族</th><th>落点</th><th>职责</th><th>覆写</th><th>上次运行</th></tr></thead>
+      <tbody id="scriptRows"></tbody>
+    </table>
+    <div id="scriptDetail"></div>
+    <details><summary>未立契脚本（可见可跑不受管）</summary><div id="unregList" class="dim mono" style="padding:8px 0"></div></details>
+  </section>
+
+  <section id="tab-chains" hidden></section>
+
+  <section id="tab-params" hidden>
+    <div style="margin-bottom:10px">
+      脚本：<select id="paramScript"></select>
+      <span class="dim" style="margin-left:12px">默认值住脚本头注契约块；覆写整值替换住 ops/console.json</span>
+    </div>
+    <div id="paramForms"></div>
+  </section>
+
+  <section id="tab-exemptions" hidden>
+    <table>
+      <thead><tr><th style="width:30%">路径</th><th style="width:20%">守卫</th><th>理由</th><th></th></tr></thead>
+      <tbody id="exemptRows"></tbody>
+    </table>
+    <div class="card" style="margin-top:14px">
+      <h3>新增豁免 <span class="badge">path + guards + reason 三者必填；豁免堆积即门控失效的前兆</span></h3>
+      <div class="form">
+        <input id="exPath" placeholder="路径（trash/ 形态 = 目录前缀）">
+        <input id="exGuards" placeholder="守卫名，逗号分隔">
+        <input id="exReason" class="wide" placeholder="理由（随行可审计）">
+        <button class="act" id="exAdd">登记</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="outputPane">
+  <div class="output-head">
+    <span id="outputTitle">输出</span>
+    <button class="act mini" id="outputToggle">收起</button>
+    <button class="act mini" id="outputClear">清空</button>
+  </div>
+  <pre id="outputBody"></pre>
+</div>
+
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const api = async (path, opts) => {
+  const r = await fetch(path, opts)
+  return r.json()
+}
+const post = (path, body) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const markOf = (code) => code === 0 ? '<span class="ok">✓</span>' : `<span class="bad">✗ ${code}</span>`
+const fmtMs = (ms) => ms >= 1000 ? (ms / 1000).toFixed(1) + 's' : ms + 'ms'
+
+let registry = null
+let chainsData = null
+
+/* ── 输出窗 ── */
+function setOutput(title, text) {
+  $('outputTitle').textContent = title
+  $('outputBody').textContent = text
+  $('outputBody').hidden = false
+}
+$('outputToggle').onclick = () => { const b = $('outputBody'); b.hidden = !b.hidden; $('outputToggle').textContent = b.hidden ? '展开' : '收起' }
+$('outputClear').onclick = () => { $('outputBody').textContent = ''; $('outputTitle').textContent = '输出' }
+
+function chainOutput(result) {
+  const lines = [`链 ${result.id}${result.soft ? '（soft）' : ''} → 退出码 ${result.code}（${fmtMs(result.ms)}）`, '']
+  for (const s of result.steps ?? []) {
+    lines.push(`${s.code === 0 ? '✓' : '✗'} ${s.name}（${fmtMs(s.ms)}）${s.cmdline ? '  $ ' + s.cmdline : ''}`)
+    if (s.output) lines.push(s.output.split('\n').map((l) => '    ' + l).join('\n'), '')
+  }
+  if (result.error) lines.push('错误：' + result.error)
+  return lines.join('\n')
+}
+
+/* ── 页签 ── */
+for (const b of document.querySelectorAll('.tab')) {
+  b.onclick = () => {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b))
+    for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== 'tab-' + b.dataset.tab
+    if (b.dataset.tab === 'chains') renderChains()
+    if (b.dataset.tab === 'params') renderParams()
+    if (b.dataset.tab === 'exemptions') renderExemptions()
+  }
+}
+
+/* ── 脚本档 ── */
+async function loadScripts() {
+  registry = await api('/api/registry')
+  const rows = $('scriptRows')
+  rows.innerHTML = ''
+  for (const s of registry.scripts) {
+    const tr = document.createElement('tr')
+    tr.className = 'rowbtn'
+    const last = s.lastRun
+    const ovN = s.overrides ? Object.keys(s.overrides).length : 0
+    tr.innerHTML = `<td class="name">${esc(s.name)}</td><td>${esc(s.family)}</td><td class="mono dim">${esc(s.path)}</td>` +
+      `<td class="dim">${esc(s.purpose)}</td>` +
+      `<td>${ovN ? `<span class="warn">×${ovN}</span>` : '<span class="dim">—</span>'}</td>` +
+      `<td>${last ? markOf(last.lastCode) + ` <span class="dim">${fmtMs(last.lastMs)}</span>` : '<span class="dim">·</span>'}</td>`
+    tr.onclick = () => showScript(s.name)
+    rows.appendChild(tr)
+  }
+  $('unregList').textContent = registry.unregistered.join('  ')
+  const dupText = registry.dupes.length ? `；契约名重复 ${registry.dupes.length} 条` : ''
+  $('storeHealth').textContent = `立契 ${registry.scripts.length} · 未立契 ${registry.unregistered.length}${dupText}`
+}
+
+async function showScript(name) {
+  const s = await api('/api/script/' + encodeURIComponent(name))
+  const box = $('scriptDetail')
+  const keys = Object.keys(s.effective ?? {})
+  let paramRows = ''
+  for (const k of keys) {
+    const p = s.effective[k]
+    const hasOv = p.override !== undefined
+    paramRows += `<tr><td class="mono">${esc(k)}${hasOv ? ' <span class="warn">覆写</span>' : ''}</td>` +
+      `<td class="mono">${esc(JSON.stringify(p.default))}</td>` +
+      `<td class="mono">${hasOv ? '<span class="warn">' + esc(JSON.stringify(p.override)) + '</span>' : '<span class="dim">同默认</span>'}</td>` +
+      `<td class="dim">${esc(p.desc ?? '')}</td></tr>`
+  }
+  const last = s.lastRun
+  box.innerHTML = `<div class="card" style="margin-top:14px">
+    <h3><span class="name">${esc(s.name)}</span><span class="badge">${esc(s.family)}</span>
+      <button class="act mini" id="sdRun">运行（无参）</button>
+      <span class="dim" style="margin-left:auto">${esc(s.lastRun ? (s.lastRun.lastCode === 0 ? '上次 过 ' : '上次 败(' + s.lastRun.lastCode + ') ') + fmtMs(s.lastRun.lastMs) + ' @ ' + esc(s.lastRun.lastAt) : '无运行记录')}</span></h3>
+    <div class="kv">
+      <span class="dim">职责</span><span>${esc(s.purpose)}</span>
+      <span class="dim">调用</span><span class="mono">${esc(s.invoke)}</span>
+      <span class="dim">模式</span><span class="mono">${esc((s.modes ?? []).join('　'))}</span>
+    </div>
+    ${keys.length ? `<table><thead><tr><th>参数</th><th>契约默认</th><th>生效值</th><th>说明</th></tr></thead><tbody>${paramRows}</tbody></table>` : '<div class="dim">无参数</div>'}
+  </div>`
+  $('sdRun').onclick = async () => {
+    setOutput(`运行 ${name} …`, '执行中…')
+    const r = await post('/api/run/script', { name })
+    setOutput(`运行 ${name}`, chainOutput({ id: name, code: r.code, ms: r.ms, steps: [r] }))
+    loadScripts()
+  }
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+/* ── 链 ── */
+async function renderChains() {
+  chainsData = await api('/api/chains')
+  const box = $('tab-chains')
+  box.innerHTML = ''
+  const scriptNames = (registry ?? await api('/api/registry')).scripts.map((s) => s.name)
+  for (const [id, def] of Object.entries(chainsData.chains)) {
+    const last = chainsData.state[id]
+    const card = document.createElement('div')
+    card.className = 'card'
+    card.innerHTML = `<h3><span class="name">${esc(id)}</span>
+        <span class="badge">${def.soft ? 'soft：失败不断链' : 'set -e：失败即停'}</span>
+        <button class="act mini run">运行</button>
+        <span class="dim" style="margin-left:auto">${esc(def.desc ?? '')}${last ? `  ·  上次 ${last.lastCode === 0 ? '过' : '败(' + last.lastCode + ')'} ${fmtMs(last.lastMs)}` : ''}</span></h3>
+      <div class="steps"></div>
+      <div class="form" style="grid-template-columns:auto 1fr 1fr auto">
+        <select class="ns"><option value="">— 选脚本 —</option>${scriptNames.map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+        <input class="na mono" placeholder="参数（空格分隔，可空）">
+        <input class="nc mono" placeholder="或原始命令 cmd（二者取一）">
+        <button class="act mini add">加步</button>
+      </div>`
+    const stepsBox = card.querySelector('.steps')
+    const drawSteps = () => {
+      stepsBox.innerHTML = ''
+      ;(def.steps ?? []).forEach((st, i) => {
+        const row = document.createElement('div')
+        row.className = 'step'
+        row.innerHTML = `<span class="idx">${i + 1}.</span><span class="mono">${esc(st.script ?? '')}${st.args?.length ? ' ' + esc(st.args.join(' ')) : ''}${st.cmd ? esc(st.cmd) : ''}</span>
+          <span style="margin-left:auto"></span>
+          <button class="act mini up" ${i === 0 ? 'disabled' : ''}>▲</button>
+          <button class="act mini dn" ${i === def.steps.length - 1 ? 'disabled' : ''}>▼</button>
+          <button class="act mini danger del">✕</button>`
+        row.querySelector('.up').onclick = () => { [def.steps[i - 1], def.steps[i]] = [def.steps[i], def.steps[i - 1]]; drawSteps(); saveChain(id, def) }
+        row.querySelector('.dn').onclick = () => { [def.steps[i + 1], def.steps[i]] = [def.steps[i], def.steps[i + 1]]; drawSteps(); saveChain(id, def) }
+        row.querySelector('.del').onclick = () => { def.steps.splice(i, 1); drawSteps(); saveChain(id, def) }
+        stepsBox.appendChild(row)
+      })
+      if (!(def.steps ?? []).length) stepsBox.innerHTML = '<div class="dim">链为空</div>'
+    }
+    drawSteps()
+    card.querySelector('.run').onclick = async () => {
+      setOutput(`链 ${id} …`, '执行中…')
+      const r = await post('/api/run/chain', { id })
+      setOutput(`链 ${id}`, chainOutput(r))
+      renderChains()
+    }
+    card.querySelector('.add').onclick = () => {
+      const ns = card.querySelector('.ns').value
+      const na = card.querySelector('.na').value.trim()
+      const nc = card.querySelector('.nc').value.trim()
+      if (nc) def.steps.push({ cmd: nc })
+      else if (ns) def.steps.push({ script: ns, args: na ? na.split(/\s+/) : [] })
+      else return
+      saveChain(id, def).then(drawSteps)
+    }
+    box.appendChild(card)
+  }
+  if (!Object.keys(chainsData.chains).length) box.innerHTML = '<div class="empty">存储中没有链定义</div>'
+}
+const saveChain = (id, def) => post('/api/chain', { id, def }).then((r) => { if (r.error) setOutput('保存失败', r.error) })
+
+/* ── 参数 ── */
+async function renderParams() {
+  if (!registry) registry = await api('/api/registry')
+  const sel = $('paramScript')
+  const cur = sel.value
+  sel.innerHTML = '<option value="">— 选脚本 —</option>' +
+    registry.scripts.filter((s) => Object.keys(s.params ?? {}).length).map((s) => `<option>${esc(s.name)}</option>`).join('')
+  if (cur) sel.value = cur
+  const box = $('paramForms')
+  if (!sel.value) { box.innerHTML = '<div class="empty">选择一个声明了参数的脚本</div>'; return }
+  const s = await api('/api/script/' + encodeURIComponent(sel.value))
+  box.innerHTML = ''
+  for (const [k, p] of Object.entries(s.effective)) {
+    const hasOv = p.override !== undefined
+    const row = document.createElement('div')
+    row.className = 'card'
+    row.innerHTML = `<h3><span class="mono">${esc(k)}</span>${hasOv ? '<span class="badge warn">已覆写</span>' : ''}
+        <span class="dim" style="margin-left:auto">${esc(p.desc ?? '')}</span></h3>
+      <div class="kv">
+        <span class="dim">契约默认</span><span class="mono">${esc(JSON.stringify(p.default))}</span>
+        <span class="dim">生效值</span><span class="mono">${esc(JSON.stringify(hasOv ? p.override : p.default))}</span>
+      </div>
+      <div class="form" style="grid-template-columns:1fr auto auto">
+        <input class="wide mono pv" placeholder='覆写值（JSON；字符串可裸写；null 清除）'>
+        <button class="act mini sv">保存覆写</button>
+        <button class="act mini clr" ${hasOv ? '' : 'disabled'}>还原默认</button>
+      </div>`
+    const input = row.querySelector('.pv')
+    row.querySelector('.sv').onclick = async () => {
+      const raw = input.value.trim()
+      if (!raw) return
+      let v
+      try { v = JSON.parse(raw) } catch { v = raw } // 裸字符串容错
+      const r = await post('/api/params', { script: s.name, key: k, value: v })
+      if (r.error) setOutput('保存失败', r.error)
+      renderParams()
+      loadScripts()
+    }
+    row.querySelector('.clr').onclick = async () => {
+      const r = await post('/api/params', { script: s.name, key: k, value: null })
+      if (r.error) setOutput('还原失败', r.error)
+      renderParams()
+      loadScripts()
+    }
+    box.appendChild(row)
+  }
+  if (!Object.keys(s.effective ?? {}).length) box.innerHTML = '<div class="empty">该脚本无参数</div>'
+}
+$('paramScript').onchange = renderParams
+
+/* ── 豁免 ── */
+async function renderExemptions() {
+  const { exemptions } = await api('/api/exemptions')
+  const rows = $('exemptRows')
+  rows.innerHTML = ''
+  for (const e of exemptions) {
+    const tr = document.createElement('tr')
+    tr.innerHTML = `<td class="mono">${esc(e.path)}</td><td class="mono dim">${esc((e.guards ?? []).join(' '))}</td><td class="dim">${esc(e.reason ?? '')}</td>
+      <td><button class="act mini danger">移除</button></td>`
+    tr.querySelector('button').onclick = async () => {
+      await post('/api/exemptions', { action: 'remove', entry: { path: e.path } })
+      renderExemptions()
+    }
+    rows.appendChild(tr)
+  }
+  if (!exemptions.length) rows.innerHTML = '<tr><td colspan="4" class="dim">无豁免</td></tr>'
+}
+$('exAdd').onclick = async () => {
+  const path = $('exPath').value.trim()
+  const guards = $('exGuards').value.split(/[\s,]+/).filter(Boolean)
+  const reason = $('exReason').value.trim()
+  const r = await post('/api/exemptions', { action: 'add', entry: { path, guards, reason } })
+  if (r.error) return setOutput('登记失败', r.error)
+  $('exPath').value = $('exGuards').value = $('exReason').value = ''
+  renderExemptions()
+}
+
+loadScripts()
+</script>
+</body>
+</html>

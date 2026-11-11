@@ -1,0 +1,100 @@
+{
+  "_note": "看台定义存储（单点）：chains = 编排链（step 支持 script=已立契脚本 / cmd=原始命令经启动器；soft=失败不断链，链退出码仍如实）；params = 按脚本名的参数覆写（整值替换，键须在该脚本契约中，默认值住各脚本头注契约块）；exemptions = 文件级豁免（path + guards + reason，守卫按名取用；豁免堆积即门控失效的前兆，每条都过目）。运行态不在此（ops/.console-state.json，gitignored，只记事实）。",
+  "chains": {
+    "pre-commit": {
+      "desc": "提交门控链（set -e 语义：步失败即停、提交被挡）",
+      "soft": false,
+      "steps": [
+        {
+          "script": "docIndex",
+          "args": [
+            "hook"
+          ]
+        },
+        {
+          "script": "repoGuard"
+        },
+        {
+          "script": "docGuard"
+        },
+        {
+          "script": "codefact",
+          "args": [
+            "hook"
+          ]
+        }
+      ]
+    },
+    "report": {
+      "desc": "治理体检（全量观测，不挡提交）",
+      "soft": true,
+      "steps": [
+        {
+          "script": "docIndex",
+          "args": [
+            "check"
+          ]
+        },
+        {
+          "script": "repoGuard",
+          "args": [
+            "--report"
+          ]
+        },
+        {
+          "script": "docGuard",
+          "args": [
+            "--report"
+          ]
+        },
+        {
+          "script": "codefact",
+          "args": [
+            "check"
+          ]
+        }
+      ]
+    }
+  },
+  "params": {},
+  "exemptions": [
+    {
+      "path": "trash/",
+      "guards": [
+        "repoGuard",
+        "docGuard",
+        "docIndex"
+      ],
+      "reason": "删除暂存留档——条目不再维护、行数与卫生不再受控，登记表 trash/README.md 承载审计"
+    },
+    {
+      "path": "frontend/src/renderer/src/i18n/locales/",
+      "guards": [
+        "repoGuard",
+        "check-i18n"
+      ],
+      "reason": "语言包 = UI 文案事实本体：文案可能合法含路径示例（如输入提示的格式样例），绝对路径红线约束的是 agent 笔下的共享文档；语言包本身即文案，残留扫描无意义（D50/D51）"
+    },
+    {
+      "path": "frontend/scripts/i18n-residue-baseline.json",
+      "guards": [
+        "repoGuard"
+      ],
+      "reason": "残留基线如实镜像 UI 文案（D50/D51 机检底稿），与语言包同一口径"
+    },
+    {
+      "path": "frontend/src/renderer/src/__tests__/",
+      "guards": [
+        "check-i18n"
+      ],
+      "reason": "测试断言里的中文是夹具，不是 UI 文案"
+    },
+    {
+      "path": "frontend/src/renderer/src/styleguide/",
+      "guards": [
+        "check-i18n"
+      ],
+      "reason": "样式基线样张页的示例文本，非产品文案（npm run style 的开发页）"
+    }
+  ]
+}

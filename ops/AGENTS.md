@@ -16,10 +16,11 @@
 
 ## 门控链（pre-commit；clone 后一次性激活 `git config core.hooksPath .githooks`）
 
-`set -e` 串联（[.githooks/pre-commit](../.githooks/pre-commit)）：docIndex hook → repoGuard → docGuard → codefact hook，任一失败即中止提交；push 前另有
+`set -e` 语义（[.githooks/pre-commit](../.githooks/pre-commit) 只调看台）：步序定义住 [console.json](console.json) 的 `pre-commit` 链
+（docIndex hook → repoGuard → docGuard → codefact hook），任一失败即中止提交；push 前另有
 `npm run ci` 全链（[.githooks/pre-push](../.githooks/pre-push)）。`--no-verify` 是人类的绕行特权，agent 不用——
-门控为纪律而设，不是安全机制。体检：`docIndex check`、各 Guard `--report`，只打印不挡。
-**文件级豁免单点登记 [`exemptions.json`](exemptions.json)**（path + guards + reason）——
+门控为纪律而设，不是安全机制。体检：`node ops/console.mjs run report`（soft 链全量观测）。
+**文件级豁免单点登记 [`console.json`](console.json)**（path + guards + reason）——
 各守卫按名取用；加豁免只改登记一处、理由随行可审计，守卫脚本内不散落硬编码（豁免堆积
 即门控失效的前兆，每条都过目）。行级规则（注释剥离等）是探针机制内部规则，不在登记表。
 
@@ -46,3 +47,19 @@
   「风格基线」）；竖直导航由入口链承担，下层不回指上层。跨子树（兄弟目录）链接合法。
 - **失效引用探针**：已知根段开头（`src/` `frontend/` `docs/` `ops/` [scripts/](scripts) `plugins/`
   `.agents/` `.githooks/`）而解析失败的提及 → notice——文档与现实的脱钩从这里显形，发现即修。
+
+## 看台与脚本档（[console.mjs](console.mjs) · [launcher.mjs](launcher.mjs)）
+
+- **契约自声明**：脚本头注 `ops-contract` 块 = name / family / purpose / invoke / modes + params
+  默认值（单一真理住头注，代码体内不留常量）；看台扫描文本源抽块成注册表（纯文本抽取，脚本
+  不被 import 不被执行）。family 由脚本自声明（guard/probe/tool/launcher/console），目录分治
+  对看台无意义；未立契脚本可见可跑不受管。
+- **定义存储 [console.json](console.json)**：chains（编排链，step = script|cmd，soft = 失败不断链）
+  ＋ params（整值覆写，键须在该脚本契约中）＋ exemptions（豁免单点）。运行态
+  `.console-state.json`（gitignored，只记事实）。健康体检：`node ops/console.mjs check`。
+- **CLI（agent 面）**：`node ops/console.mjs ls|show|chains|run|exec|check|ui [--json]`；
+  WebUI（开发者面）：`node ops/console.mjs ui` → http://127.0.0.1:7817（127.0.0.1 绑定，无鉴权）。
+- **启动器 [launcher.mjs](launcher.mjs)**：dev 一键与 spawn 胶水（Windows shell 包装、树杀、端口
+  双栈探测）住它，看台的执行底座；`npm run dev` 指它。
+- 守卫调口径：改契约块默认值（校准类），或存储覆写（不动代码）；机制类（密钥正则、探针算法）
+  住代码不改参数。机制全文见 [console.mjs](console.mjs) 头注。

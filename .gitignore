@@ -6,3 +6,4 @@ out/
 build/
 release/
 renderer-dist/
+ops/.console-state.json

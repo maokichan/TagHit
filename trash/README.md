@@ -9,3 +9,5 @@
 | `docs/ARCHITECTURE.md` → `ARCHITECTURE-2026-08-快照.md` | 同上——旧版"项目进展与架构文档"全文（含盘符绝对路径一处，存档时已按 repoGuard 口径改 `<仓库根>` 占位）；活体版 = HEAD 的"架构活体文档" |
 | `docs/CONTEXT.md` | 退役：「两文档托管项目全部状态」的形态被开发者否决——进度与交接托管面取消，状态完全分布化（能力事实住所属能力文档，随代码更新）；托管事实经认领批落位（ARCHITECTURE / src·frontend·plugins 各入口 / frontend/docs/ 五篇 / README / 根 AGENTS §六），残余叙事由 git 历史承载 |
 | `docs/DECISIONS.md` | 退役：同上裁决——裁决事实不设中心基线，现行规范事实住所属能力文档（含 parked 项归 TODO 远期区），论证层在 `.agents/notes/`；正文 D 编号仅为本存档的行号残留，**无活体引用**（各裁决现行事实已认领至能力文档，笔记按引用即链接直链现住址） |
+| `ops/exemptions.json` | 收编：豁免单点并入治理看台定义存储 `ops/console.json`（逐字迁移，语义不变）；守卫改经装载器按名取用，豁免与链/参数同库单点 |
+| `scripts/dev.mjs` | 并入：dev 一键逻辑原样并入治理看台启动器 `ops/launcher.mjs`（行为不变），`npm run dev` 改指启动器；本文件原逻辑由其 `dev()` 承载 |

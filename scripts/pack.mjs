@@ -1,3 +1,13 @@
+/* ops-contract:
+name: pack
+family: tool
+purpose: 便携 zip 装配线（bundle → i18n 门控 → 渲染层构建 → 归置 → electron-builder）
+invoke: npm run pack
+modes: ["(default)=装配 release/ 下的 win zip（gitignored）"]
+fixed: 装配步骤序住代码；版本号唯一归口根 package.json；真机验证 = 无 Node 机器解压双击
+params:
+*/
+
 /**
  * 便携 zip 装配线（v0.3.0 打包，TODO 工程化；命令唯一描述 = AGENTS §三 `npm run pack`）：
  * 1. bundle:host —— esbuild 打 src/host → build/main.cjs + preload.cjs（external: electron/better-sqlite3）

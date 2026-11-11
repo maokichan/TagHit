@@ -1,11 +1,6 @@
 #!/bin/sh
-# pre-commit 门控链：任一守卫失败即中止提交（set -e——链的洞就是这么漏的）。
+# pre-commit 门控链：任一守卫失败即中止提交。链的步序与定义单点住 ops/console.json，
+# 这里只调看台执行（守卫本身仍可独立直跑——双保险；--no-verify 是人类的绕行特权）。
 # 激活方式（clone 后一次性）：git config core.hooksPath .githooks
 set -e
-node "$(git rev-parse --show-toplevel)/ops/scripts/docIndex.mjs" hook
-# 仓库卫生门控：绝对路径与 API key 检出=拦截。
-node "$(git rev-parse --show-toplevel)/ops/scripts/repoGuard.mjs"
-# 文档行数门控：超限=拦截。
-node "$(git rev-parse --show-toplevel)/ops/scripts/docGuard.mjs"
-# 代码事实门控：契约事实块与代码不同步=拦截（npm run gen:codefact 重新生成后重试）。
-node "$(git rev-parse --show-toplevel)/ops/scripts/codefact.mjs" hook
+node "$(git rev-parse --show-toplevel)/ops/console.mjs" run pre-commit

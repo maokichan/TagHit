@@ -24,7 +24,7 @@ Electron 宿主只做装配与安全边界），正朝**插件生态**演进。
 5. **不预建模**：`TODO.md` 远期区的 parked 项不进代码；待办细化进 TODO.md。
 6. **提交前**：所改层 `tsc -p tsconfig.<层>.json` 通过；动契约/适配器跑**八份校准**；动契约面跑
    check:templates（vue-tsc 漏报标签不闭合）；动过 [frontend/src/renderer/src/styles/globals.css](frontend/src/renderer/src/styles/globals.css)
-   必跑 check:build；语义变更即同步所属文档。**文档门控链**（pre-commit 三守卫，ops/）提交时自动跑，
+   必跑 check:build；语义变更即同步所属文档。**文档门控链**（pre-commit 守卫链，ops/）提交时自动跑，
    拦截按报错自带修法处理。
 7. **git**：本地提交积极做；**版本号只在开发者明示时升（AI 不得自升）**，升版本必打 tag；非版本类 tag 打前确认；**push（含 tag）由真人执行**。
 
@@ -35,7 +35,7 @@ npm run ci                 # 全链 CI 门：五层 typecheck + 八份校准 + �
 npm run dev                # 真机：bundle:host → vite dev → Electron（开发库 build/taghit-dev.db）
 npm run calibrate          # 八份校准（memory+sqlite 双跑，场景形状见 scripts/AGENTS.md）
 npm run pack               # 便携 zip 装配（产物 release/，gitignore；版本归口根 package.json）
-node ops/scripts/docIndex.mjs check && node ops/scripts/codefact.mjs check     # 治理守卫体检 + 代码事实同步（--report/gen 子命令见 ops/AGENTS.md；pre-commit 自动跑）
+node ops/console.mjs run report     # 治理体检（链/参数/豁免定义 ops/console.json；pre-commit 走 run pre-commit 同源）
 ```
 
 ## 四、文档地图（渐进披露，按需读）
@@ -52,7 +52,7 @@ node ops/scripts/docIndex.mjs check && node ops/scripts/codefact.mjs check     #
 | [`TODO.md`](TODO.md) | 排活（唯一待办清单） |
 | [`plugins/AGENTS.md`](plugins/AGENTS.md) | 写或改任何插件之前（插件上下文唯一入口） |
 | `plugins/<dir>/TODO.md` | 该插件的自持待办（如 [`plugins/audio-cover-player/`](plugins/audio-cover-player/)） |
-| [`ops/AGENTS.md`](ops/AGENTS.md) | 改治理守卫、新增入口文档、看路径/行数口径之前 |
+| [`ops/AGENTS.md`](ops/AGENTS.md) | 改治理守卫、用看台（编排/参数/豁免）、新增入口文档、看路径/行数口径之前 |
 
 ## 五、目录要点
 

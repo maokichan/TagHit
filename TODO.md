@@ -102,7 +102,11 @@ asarUnpack better-sqlite3、files 只收编译产物 + 三件套；插件经 @pl
 余：**打包态路径修复的真机复验**（打包态渲染层路径错位已修——宿主 loadFile 改锚 `app.getAppPath()` 即 asar 根，渲染层产物本就打在根；修复前打的 0.3.0 zip（已外流或存档的）为错位包**作废勿再分发**；`release/` 现存同名 zip 已是修复后重打）——真机验证判据要补**"界面真渲染"**（0.3.0 当时只核到进程与库落位；
 复验由开发者执行）。ABI 首轮已过（better-sqlite3 在真机正常装载），样本仅一台。**随包一句话说明**（SmartScreen 弹窗走"更多信息 → 仍要运行"；要免提示再上签名，Azure Trusted Signing 类月费方案，用户群扩大后再议）。
 
-- **远端 CI（GitHub Actions）**：待仓库有远端再接——Node 24 + 只装 frontend 依赖（校准走 node:sqlite，不需要编译 better-sqlite3）；本地门见 CONTEXT §五。
+- **远端 CI（GitHub Actions）**：待仓库有远端再接——Node 24 + 只装 frontend 依赖（校准走 node:sqlite，不需要编译 better-sqlite3）；本地门 = `npm run ci`（CONTEXT 已退役入 trash，无中心状态页）。
+- **治理看台后续增量**（v1 已落地：[ops/console.mjs](ops/console.mjs) + [ops/launcher.mjs](ops/launcher.mjs) +
+  [ops/console.json](ops/console.json) 存储 + [ops/console.html](ops/console.html)；契约自声明住脚本头注，pre-commit 链已换芯经看台）：
+  **ci 全链接管进存储**（`npm run ci` 21 步编排化）、**WebUI 流式输出**、**校准族立契**（scripts/s3x-*）、
+  **跨仓泛化**（多仓注册表——泛化是看台自身演化的事，动前先立裁决）。
 - **测试三件套**（方案裁决：成熟工具为主，自研只留场景；渲染层断言归 Vitest）：
   - **Vitest**：渲染层纯逻辑断言已入常规校验链（桥包装不变式、入参纯化、顺序上下文解析、路由命中、缺桥报错等）；剩余——**校准脚本可选迁入**（裁决原文"承接校准脚本可选"）与组件级断言（需 happy-dom）；
   - **fast-check**：property-based 打输入边界；首选靶子是"路径判定 vs SQL 译文等价"（双实现漂移面，比手工样本强）；

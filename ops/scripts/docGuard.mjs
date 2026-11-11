@@ -1,3 +1,26 @@
+/* ops-contract:
+name: docGuard
+family: guard
+purpose: 文档门控（行数上限 + 单行可见宽度；挂 pre-commit）
+invoke: node ops/scripts/docGuard.mjs [--report]
+modes: ["(default)=门控：超限挡提交", "--report=体检：只打印不挡"]
+params:
+  line-width-limit = 200 —— 单行可见宽度上限，超宽即挡
+  default-doc-limit = 300 —— 未登记文档的默认行数上限
+  doc-limits = {
+    "AGENTS.md": 80,
+    "README.md": 80,
+    "docs/AGENTS.md": 80,
+    "src/AGENTS.md": 80,
+    "frontend/AGENTS.md": 80,
+    "scripts/AGENTS.md": 80,
+    "ops/AGENTS.md": 80,
+    "plugins/AGENTS.md": 80,
+    ".agents/notes/README.md": 80,
+    ".agents/notes/AGENTS.md": 80
+  } —— 入口族硬上限表：键=路径、值=行数；渐进式披露的命脉
+*/
+
 /**
  * docGuard —— 文档门控（全项目 Markdown 行数上限 + 单行可见宽度上限；挂在 git pre-commit，见 .githooks/）
  *
@@ -8,7 +31,8 @@
  * （校准场景、dev 一键、自验），二者分治。本脚本 = 域 `doc`（文档治理）+ 动作 `Guard`。
  *
  * ── 用途 ──
- * 扫描 git 追踪的全部 Markdown（文件级豁免统一登记 ops/exemptions.json），两道门：
+ * 扫描 git 追踪的全部 Markdown（文件级豁免与参数覆写统一登记于 ops/console.json，参数默认值住
+ * 本文件头注契约块），两道门：
  * ① 行数 vs 上限表（入口族硬上限，其余默认 300；代码事实块 codefact 计 1 行——机器产物
  *    不占散文预算，块的正确性由 codefact check 守卫）；② 单行可见宽度 vs 200 字符。
  * 任一超限即挡。`node ops/scripts/docGuard.mjs` = 门控（hook 调的就是它）；`--report` = 体检报告，只打印不挡。
@@ -34,34 +58,15 @@
 
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { loadConfig } from '../lib/opsconfig.mjs'
 
-/** 文件级豁免单点登记于 ops/exemptions.json（path + guards + reason），按守卫名取用。 */
-const EXEMPT = JSON.parse(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'exemptions.json'), 'utf8')
-).exemptions.filter((e) => e.guards.includes('docGuard')).map((e) => e.path)
+// 契约与生效配置：豁免、上限表、宽度门全部经装载器取自头注契约 + 存储覆写（ops/console.json）
+const { params, exemptions } = loadConfig(import.meta.url)
+const EXEMPT = exemptions
 const isExempt = (p) => EXEMPT.some((pre) => (pre.endsWith('/') ? p.startsWith(pre) : p === pre))
-
-/** 上限表：路径（/ 分隔）→ 行数上限。只登记入口/索引类硬上限——其余文档一律默认 300。 */
-const DOC_LIMITS = {
-  'AGENTS.md': 80, // agent 全局入口（每次会话强制注入）
-  'README.md': 80, // 人类入口
-  'docs/AGENTS.md': 80, // 项目级文档子树入口（维护法）
-  'src/AGENTS.md': 80, // 后端核心子树入口
-  'frontend/AGENTS.md': 80, // 渲染层子树入口
-  'scripts/AGENTS.md': 80, // 校准与开发工具子树入口
-  'ops/AGENTS.md': 80, // 治理子树入口
-  'plugins/AGENTS.md': 80, // 插件子树入口
-  '.agents/notes/README.md': 80, // 决策日志机制
-  '.agents/notes/AGENTS.md': 80 // 决策日志 agent 规则
-}
-
-/** 未登记文档的默认上限 */
-const DEFAULT_LIMIT = 300
-
-/** 单行可见宽度上限（开发者裁决）：段落墙从行数上限的眼皮底下漏掉，这里堵住。 */
-const LINE_WIDTH_LIMIT = 200
+const DOC_LIMITS = params['doc-limits']
+const DEFAULT_LIMIT = params['default-doc-limit']
+const LINE_WIDTH_LIMIT = params['line-width-limit']
 
 /** git 追踪的全部 .md（含暂存区新文件；豁免口径见 ops/exemptions.json） */
 const tracked = execSync('git ls-files -- "*.md"', { encoding: 'utf8' })
