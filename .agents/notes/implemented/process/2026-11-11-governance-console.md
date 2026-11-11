@@ -19,7 +19,7 @@ exemptions.json 但与守卫代码两侧维护；脚本是否受管、上次何�
   [ops/console.json](../../../../ops/console.json)（版本化）；运行态住 `ops/.console-state.json`
   （gitignored，只记事实）；CLI（ls/show/chains/run/exec/check/ui）给 agent，静态 WebUI
   （console.html，127.0.0.1 无鉴权）给开发者。
-- **启动器（launcher）** = 执行胶水：dev 一键（原 scripts/dev.mjs 逻辑并入）与 spawn 怪癖
+- **启动器（launcher）** = 执行胶水：dev 一键（原 dev 脚本已退役入 trash，逻辑原样并入）与 spawn 怪癖
   （Windows shell 包装、树杀、端口双栈探测）归它；看台 import 其原语执行链步，不双 spawn。
 - 五守卫换芯：上限表、宽度门、探针口径、扫描扩展名全部改为契约参数（默认值只住头注，单一
   真理），豁免经装载器（[ops/lib/opsconfig.mjs](../../../../ops/lib/opsconfig.mjs)）按名取用；
