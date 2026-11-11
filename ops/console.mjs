@@ -542,6 +542,9 @@ const apiRoute = async (req, res, url) => {
       if (!store.functions[id]) return sendJson(res, 404, { error: `未知职能 ${id}` })
       delete store.functions[id]
       writeStore(store)
+      const st = readState()
+      delete st.functions[id] // 运行态随职能退役（孤儿记录不驻留）
+      writeState(st)
       return sendJson(res, 200, { ok: true })
     }
     const errs = validateFnDef(id, def, { ...store.functions, [id]: def })
