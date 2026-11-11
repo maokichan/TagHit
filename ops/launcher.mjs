@@ -2,6 +2,7 @@
 name: launcher
 family: launcher
 purpose: 执行胶水（进程监督与 spawn 细节；dev 一键；看台 cmd 步的执行底座）
+describe: 在这台机器上把东西真正跑起来：Windows spawn 怪癖（npm.cmd 经 shell、树杀 taskkill、端口双栈探测）归它；dev 职能的长驻进程监督也住这里。
 invoke: node ops/launcher.mjs dev
 modes: ["dev=真机一键：bundle:host → vite dev → Electron"]
 fixed: Windows spawn 怪癖（npm.cmd 经 shell、树杀 taskkill、端口双栈探测）归本脚本，看台复用其导出原语

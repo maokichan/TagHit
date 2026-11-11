@@ -2,6 +2,7 @@
 name: docIndex
 family: guard
 purpose: 路径即跟踪 + 提及既引用（引用治理；挂 pre-commit）
+describe: 把「文档与代码脱钩」从自觉问题变成事件流：任何路径形提及都是跟踪边（变更漂移提醒），提及必须成 md 链接（可点可机检），向上引用无合法形态，失效引用探针钓文档与现实的脱钩。
 invoke: node ops/scripts/docIndex.mjs check|hook
 modes: ["check=全量体检：错误挡", "hook=pre-commit 门控 + 漂移提醒"]
 params:

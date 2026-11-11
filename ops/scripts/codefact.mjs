@@ -2,6 +2,7 @@
 name: codefact
 family: guard
 purpose: 代码事实生成器（契约形状 AST 直抽进文档标记块；挂 pre-commit）
+describe: 散文复述代码即漂移——契约的形状事实从源码 AST 直接抽出生成进文档标记块，文档与代码的结构性脱钩从这里断根；check 比对陈旧即拦。
 invoke: node ops/scripts/codefact.mjs gen|check|hook
 modes: ["gen=重新生成事实块", "check=同步校验：陈旧即挡", "hook=pre-commit 门控"]
 fixed: 抽取单元注册表 UNITS 属行为住代码；抽取源豁免经定义存储按名取用

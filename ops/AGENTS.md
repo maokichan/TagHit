@@ -16,10 +16,10 @@
 
 ## 门控链（pre-commit；clone 后一次性激活 `git config core.hooksPath .githooks`）
 
-`set -e` 语义（[.githooks/pre-commit](../.githooks/pre-commit) 只调看台）：步序定义住 [console.json](console.json) 的 `pre-commit` 链
+`set -e` 语义（[.githooks/pre-commit](../.githooks/pre-commit) 只调看台）：步序定义住 [console.json](console.json) 的 `pre-commit` 职能
 （docIndex hook → repoGuard → docGuard → codefact hook），任一失败即中止提交；push 前另有
-`npm run ci` 全链（[.githooks/pre-push](../.githooks/pre-push)）。`--no-verify` 是人类的绕行特权，agent 不用——
-门控为纪律而设，不是安全机制。体检：`node ops/console.mjs run report`（soft 链全量观测）。
+`npm run ci` 全链（[.githooks/pre-push](../.githooks/pre-push)，经 `ci` 职能）。`--no-verify` 是人类的绕行特权，agent 不用——
+门控为纪律而设，不是安全机制。体检：`node ops/console.mjs run report`（soft 职能全量观测）。
 **文件级豁免单点登记 [`console.json`](console.json)**（path + guards + reason）——
 各守卫按名取用；加豁免只改登记一处、理由随行可审计，守卫脚本内不散落硬编码（豁免堆积
 即门控失效的前兆，每条都过目）。行级规则（注释剥离等）是探针机制内部规则，不在登记表。
@@ -50,15 +50,23 @@
 
 ## 看台与脚本档（[console.mjs](console.mjs) · [launcher.mjs](launcher.mjs)）
 
-- **契约自声明**：脚本头注 `ops-contract` 块 = name / family / purpose / invoke / modes + params
-  默认值（单一真理住头注，代码体内不留常量）；看台扫描文本源抽块成注册表（纯文本抽取，脚本
-  不被 import 不被执行）。family 由脚本自声明（guard/probe/tool/launcher/console），目录分治
-  对看台无意义；未立契脚本可见可跑不受管。
-- **定义存储 [console.json](console.json)**：chains（编排链，step = script|cmd，soft = 失败不断链）
+**域词汇**（治理域三词，不入产品 GLOSSARY）：**职能** = 面向使用者的能力对象（打包/体检/门控），
+可编辑、可定序、新建后点按钮执行；**工序** = 职能内的有序步，步型 script（已立契脚本）|
+fn（子职能嵌套，防环）| cmd（原始命令经启动器）；**脚本** = 工序的立契执行者。
+动态 = 定义态可编辑（改存储 → git 审计）；运行期编排不做——「提交那一刻门是什么」必须可回答。
+
+- **契约自声明**：脚本头注 `ops-contract` 块 = name / family / purpose / describe / invoke / modes
+  ＋ params 默认值（单一真理住头注，代码体内不留常量）；看台扫描文本源抽块成注册表（纯文本
+  抽取，脚本不被 import 不被执行）。family 由脚本自声明（guard/probe/tool/launcher/console），
+  目录分治对看台无意义；未立契脚本可见可跑不受管。
+- **定义存储 [console.json](console.json)**：functions（职能＝title/describe/soft/工序列）
   ＋ params（整值覆写，键须在该脚本契约中）＋ exemptions（豁免单点）。运行态
   `.console-state.json`（gitignored，只记事实）。健康体检：`node ops/console.mjs check`。
-- **CLI（agent 面）**：`node ops/console.mjs ls|show|chains|run|exec|check|ui [--json]`；
-  WebUI（开发者面）：`node ops/console.mjs ui` → http://127.0.0.1:7817（127.0.0.1 绑定，无鉴权）。
+- **CLI（agent 面）**：`node ops/console.mjs ls|show|fn|run|exec|check|ui [--json]`（fn 清单/档；
+  run 执行职能）；WebUI（开发者面）：`node ops/console.mjs ui` → http://127.0.0.1:7817
+  （职能工作台为主面；127.0.0.1 绑定，无鉴权）。
+- **预置职能**：`pre-commit`（提交门控，钩子自动调）、`report`（治理体检，soft）、`pack`
+  （打包装配全工序，`npm run pack` 同源）、`ci`（全链 CI，`npm run ci` 与 pre-push 同源）。
 - **启动器 [launcher.mjs](launcher.mjs)**：dev 一键与 spawn 胶水（Windows shell 包装、树杀、端口
   双栈探测）住它，看台的执行底座；`npm run dev` 指它。
 - 守卫调口径：改契约块默认值（校准类），或存储覆写（不动代码）；机制类（密钥正则、探针算法）

@@ -2,6 +2,7 @@
 name: repoGuard
 family: guard
 purpose: 仓库卫生门控（绝对路径三形态 + API key 八类双拦截；挂 pre-commit）
+describe: 防本机路径漏进共享文档（下一届 agent 会当真甚至照着执行）与密钥入库（检出即移出并轮换）；密钥命中不回显，占位符形态豁免。
 invoke: node ops/scripts/repoGuard.mjs [--report]
 modes: ["(default)=门控：检出即挡", "--report=体检：只打印不挡"]
 fixed: 模式族属机制不住参数——绝对路径三形态与密钥八类正则、占位符豁免均在代码内

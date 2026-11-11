@@ -2,6 +2,7 @@
 name: check-i18n
 family: guard
 purpose: i18n 文案机检（键对账 + 中文残留基线对照；--strict 为门控态，CI 随行）
+describe: 回落机制会把「英文包漏了一条」静默吞掉（缺 key 告警是 dev 条件编译，打包态被剥掉）——只有机器对账才知道；残留基线让新建文本不会在集成时被忘记。
 invoke: node scripts/check-i18n.mjs [keys|residue] [--strict] [--update-baseline] [--accept-new]
 modes: ["(default)=两探针警告态", "--strict=门控态：缺键/基线外新增即挡"]
 fixed: 基线只收不涨（--update-baseline 只删已消失；收纳新增须显式 --accept-new）；豁免经看台定义存储按名取用

@@ -1,8 +1,10 @@
 {
-  "_note": "看台定义存储（单点）：chains = 编排链（step 支持 script=已立契脚本 / cmd=原始命令经启动器；soft=失败不断链，链退出码仍如实）；params = 按脚本名的参数覆写（整值替换，键须在该脚本契约中，默认值住各脚本头注契约块）；exemptions = 文件级豁免（path + guards + reason，守卫按名取用；豁免堆积即门控失效的前兆，每条都过目）。运行态不在此（ops/.console-state.json，gitignored，只记事实）。",
-  "chains": {
+  "version": 2,
+  "_note": "看台定义存储（单点）：functions = 职能（面向使用者的能力对象；steps 有序工序，步型 script=已立契脚本 | fn=子职能嵌套（防环）| cmd=原始命令经启动器；soft=失败不断链，退出码仍如实）；params = 按脚本名的参数覆写（整值替换，键须在该脚本契约中，默认值住各脚本头注契约块）；exemptions = 文件级豁免（path + guards + reason，脚本经装载器按名取用；豁免堆积即门控失效的前兆，每条都过目）。运行态不在此（ops/.console-state.json，gitignored，只记事实）。",
+  "functions": {
     "pre-commit": {
-      "desc": "提交门控链（set -e 语义：步失败即停、提交被挡）",
+      "title": "提交门控",
+      "describe": "提交前四守卫串联：引用治理 → 仓库卫生 → 文档门控 → 代码事实；钩子自动调用，失败即挡提交",
       "soft": false,
       "steps": [
         {
@@ -26,7 +28,8 @@
       ]
     },
     "report": {
-      "desc": "治理体检（全量观测，不挡提交）",
+      "title": "治理体检",
+      "describe": "全量观测（soft：单项失败不断链），不挡提交——链/参数/豁免的健康底稿",
       "soft": true,
       "steps": [
         {
@@ -52,6 +55,107 @@
           "args": [
             "check"
           ]
+        }
+      ]
+    },
+    "pack": {
+      "title": "打包装配",
+      "describe": "便携 zip 全工序：bundle → i18n 门控 → 渲染层构建 → 归置 → electron-builder；产物 release/（gitignored），版本号唯一归口根 package.json",
+      "soft": false,
+      "steps": [
+        {
+          "cmd": "npm run bundle:host"
+        },
+        {
+          "script": "check-i18n",
+          "args": [
+            "--strict"
+          ]
+        },
+        {
+          "cmd": "npm --prefix frontend run check:build"
+        },
+        {
+          "script": "stage-dist"
+        },
+        {
+          "cmd": "node frontend/node_modules/electron-builder/cli.js --win --config electron-builder.yml"
+        }
+      ]
+    },
+    "ci": {
+      "title": "全链 CI",
+      "describe": "push 前全链（pre-push 调用）：五层 typecheck + 八份校准 + 渲染层六检 + 代码事实 + doctor",
+      "soft": false,
+      "steps": [
+        {
+          "cmd": "npm run typecheck:domain"
+        },
+        {
+          "cmd": "npm run typecheck:ports"
+        },
+        {
+          "cmd": "npm run typecheck:adapters"
+        },
+        {
+          "cmd": "npm run typecheck:application"
+        },
+        {
+          "cmd": "npm run typecheck:host"
+        },
+        {
+          "cmd": "npm run calibrate"
+        },
+        {
+          "cmd": "npm run calibrate:sqlite"
+        },
+        {
+          "cmd": "npm run calibrate:scan"
+        },
+        {
+          "cmd": "npm run calibrate:boundary"
+        },
+        {
+          "cmd": "npm run calibrate:view"
+        },
+        {
+          "cmd": "npm run calibrate:roots"
+        },
+        {
+          "cmd": "npm run calibrate:window"
+        },
+        {
+          "cmd": "npm run calibrate:fileops"
+        },
+        {
+          "cmd": "npm --prefix frontend run typecheck:web"
+        },
+        {
+          "cmd": "npm --prefix frontend run check:templates"
+        },
+        {
+          "script": "check-i18n",
+          "args": [
+            "--strict"
+          ]
+        },
+        {
+          "cmd": "npm --prefix frontend run check:style"
+        },
+        {
+          "cmd": "npm --prefix frontend run test"
+        },
+        {
+          "cmd": "npm --prefix frontend run check:build"
+        },
+        {
+          "script": "codefact",
+          "args": [
+            "check"
+          ]
+        },
+        {
+          "cmd": "npm run doctor"
         }
       ]
     }

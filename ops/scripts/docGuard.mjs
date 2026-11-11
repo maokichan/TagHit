@@ -2,6 +2,7 @@
 name: docGuard
 family: guard
 purpose: 文档门控（行数上限 + 单行可见宽度；挂 pre-commit）
+describe: 防「页数膨胀」与「段落墙」：入口文档的短是渐进式披露的结构性命脉（上限表见契约参数），单行宽度堵行数门控看不见的压缩形态；超限修法写进报错。
 invoke: node ops/scripts/docGuard.mjs [--report]
 modes: ["(default)=门控：超限挡提交", "--report=体检：只打印不挡"]
 params:
