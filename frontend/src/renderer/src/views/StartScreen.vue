@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { FolderPlus, Search, Trash2 } from 'lucide-vue-next'
 import { useWorkspaceStore } from '../stores/workspace'
 import { useTabStore } from '../stores/tab'
 import { itemRoute } from '../features/tabs'
-import { confirmDialog } from '../features/services/dialog'
+import { confirmDialog, showToast } from '../features/services/dialog'
 import { api } from '@shared/api'
 import { toItemView, type ItemView } from '../lib/viewModel'
 import type { ItemContext } from '@shared/contract'
@@ -34,14 +34,24 @@ const resultsKeyword = ref('')
 let debounce: number | undefined
 
 onMounted(() => {
-  void workspaceStore.refresh().then(loadRootCounts)
+  // 清单失败已由 workspaceStore.error 在本页明示；此处兜住 rethrow，徽标缺失是降级不是静默丢数据
+  void workspaceStore
+    .refresh()
+    .then(loadRootCounts)
+    .catch(() => {})
 })
 
 /** 工作区卡「N 来源根」徽标（封面不在契约 v0，以根数代替老版的 paths 徽标） */
 const rootCountByWs = ref<Record<string, number>>({})
 async function loadRootCounts(): Promise<void> {
   const entries = await Promise.all(
-    workspaceStore.workspaces.map(async (ws) => [ws.id, (await api.workspaces.listRoots(ws.id)).length] as const)
+    workspaceStore.workspaces.map(async (ws) => {
+      try {
+        return [ws.id, (await api.workspaces.listRoots(ws.id)).length] as const
+      } catch {
+        return [ws.id, 0] as const // 单个工作区取根数失败：徽标降级为 0，不拖垮整批
+      }
+    })
   )
   rootCountByWs.value = Object.fromEntries(entries)
 }
@@ -61,8 +71,13 @@ async function deleteWorkspace(id: string, name: string): Promise<void> {
     danger: true
   })
   if (!ok) return
-  await workspaceStore.remove(id)
-  void loadRootCounts()
+  try {
+    await workspaceStore.remove(id)
+    void loadRootCounts()
+  } catch (e) {
+    // 删除失败明着报（占用/约束等）：否则用户视角是"点了没反应"
+    showToast(e instanceof Error ? e.message : String(e), 'error')
+  }
 }
 
 function toggleNewForm(): void {
@@ -91,7 +106,9 @@ watch(globalQuery, () => {
   window.clearTimeout(debounce)
   debounce = window.setTimeout(runGlobalSearch, 250)
 })
+onBeforeUnmount(() => window.clearTimeout(debounce))
 
+let searchSeq = 0
 async function runGlobalSearch(): Promise<void> {
   const q = globalQuery.value.trim()
   if (!q) {
@@ -99,14 +116,19 @@ async function runGlobalSearch(): Promise<void> {
     resultsKeyword.value = ''
     return
   }
+  const seq = ++searchSeq
   globalLoading.value = true
   try {
     // kinds: ['file'] —— 内容检索只认素材条目；锚条目（承接作品标签的空条目）不是内容
     const hits = await api.items.query({ titleContains: q, limit: 60, kinds: ['file'] })
+    if (seq !== searchSeq) return
     globalResults.value = hits.map(toItemView)
     resultsKeyword.value = q
+  } catch (e) {
+    // 搜索失败明着报：结果保留旧值，用户要知道的是"查询失败"而不是"没有命中"
+    showToast(e instanceof Error ? e.message : String(e), 'error')
   } finally {
-    globalLoading.value = false
+    if (seq === searchSeq) globalLoading.value = false
   }
 }
 

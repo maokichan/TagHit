@@ -16,6 +16,7 @@ import { formatDate, formatSize } from '../../../lib/format'
 import { suggestTags } from '../../../lib/tagSuggest'
 import TagChip from '../../../components/common/TagChip.vue'
 import { useDetailWorkbenchContext } from '../context'
+import { showToast } from '../../services/dialog'
 
 const ctx = useDetailWorkbenchContext()
 const config = useConfigStore()
@@ -92,7 +93,12 @@ const cooccurPairs = ref<Map<string, number>>(new Map())
 onMounted(async () => {
   const ws = workspaceId.value
   if (ws == null) return
-  await tagStore.refreshForWorkspace(ws)
+  try {
+    await tagStore.refreshForWorkspace(ws)
+  } catch (e) {
+    // 候选清单失败不拦编辑流程：已挂 chip 照常呈现，失败经轻通知明示
+    showToast(e instanceof Error ? e.message : String(e), 'error')
+  }
   try {
     const pairs = await api.tags.pairStats({ workspaceId: ws, kind: 'cooccur', limit: 500 })
     cooccurPairs.value = new Map(pairs.map((p) => [`${p.a}|${p.b}`, p.together]))

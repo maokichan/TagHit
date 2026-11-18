@@ -4,13 +4,14 @@
  * 跨工作区条目检索（items.query titleContains，经窄桥），结果瀑布流点开进条目详情。
  * 内容状态（关键词/结果）由本组件自持，关闭标签即销毁——contentTab 状态归属裁决。
  */
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 import { api } from '@shared/api'
 import { toItemView, type ItemView } from '../../../lib/viewModel'
 import { useTabStore } from '../../../stores/tab'
 import { itemRoute } from '../../tabs'
+import { showToast } from '../../services/dialog'
 import type { ItemContext } from '@shared/contract'
 import ItemCard from '../../../components/item/ItemCard.vue'
 
@@ -31,7 +32,9 @@ watch(query, () => {
   window.clearTimeout(debounce)
   debounce = window.setTimeout(runSearch, 250)
 })
+onBeforeUnmount(() => window.clearTimeout(debounce))
 
+let searchSeq = 0
 async function runSearch(): Promise<void> {
   const q = query.value.trim()
   if (!q) {
@@ -39,14 +42,19 @@ async function runSearch(): Promise<void> {
     resultsKeyword.value = ''
     return
   }
+  const seq = ++searchSeq
   loading.value = true
   try {
     // kinds: ['file'] —— 内容检索只认素材条目；锚条目（承接作品标签的空条目）不是内容
     const hits = await api.items.query({ titleContains: q, limit: 60, kinds: ['file'] })
+    if (seq !== searchSeq) return
     results.value = hits.map(toItemView)
     resultsKeyword.value = q
+  } catch (e) {
+    // 搜索失败明着报：结果保留旧值，用户要知道的是"查询失败"而不是"没有命中"
+    showToast(e instanceof Error ? e.message : String(e), 'error')
   } finally {
-    loading.value = false
+    if (seq === searchSeq) loading.value = false
   }
 }
 

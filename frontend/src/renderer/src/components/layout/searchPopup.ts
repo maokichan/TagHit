@@ -7,10 +7,6 @@ import { ref } from 'vue'
 
 const opened = ref(false)
 
-export function openSearchPopup(): void {
-  opened.value = true
-}
-
 export function closeSearchPopup(): void {
   opened.value = false
 }

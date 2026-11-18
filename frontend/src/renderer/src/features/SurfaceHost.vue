@@ -12,7 +12,7 @@
  */
 import { computed, defineAsyncComponent, type Component } from 'vue'
 import { SquareArrowOutUpRight } from 'lucide-vue-next'
-import { declaresFullPage, type FeatureEntry } from './registry'
+import { declaresFullPage, pickSurfaceImpl, type FeatureEntry } from './registry'
 import { provideFeatureContext, type FeatureContext } from './context'
 import { openFeatureTab } from './tabs'
 import { i18n } from '../i18n'
@@ -36,7 +36,7 @@ provideFeatureContext({
 const directComp = computed<Component | null>(() => {
   const f = props.feature
   if (f == null || f.impl.type !== 'direct') return null
-  return (props.surface === 'contentTab' ? (f.impl.fullPage ?? f.impl.component) : f.impl.component) ?? null
+  return pickSurfaceImpl(f.impl, props.surface) ?? null
 })
 
 const asyncComp = computed<Component | null>(() => {
@@ -47,7 +47,7 @@ const asyncComp = computed<Component | null>(() => {
   return defineAsyncComponent({
     loader: async () => {
       const parts = await load()
-      const c = surface === 'contentTab' ? (parts.fullPage ?? parts.component) : parts.component
+      const c = pickSurfaceImpl(parts, surface)
       if (c == null) throw new Error(i18n.global.t('surface.noBinding', { id: f.manifest.id, surface }))
       return c
     },

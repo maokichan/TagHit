@@ -117,12 +117,23 @@ function moduleUrl(entry: PluginInstallEntry, m: NonNullable<PluginInstallEntry[
   return `taghit-plugin://${m.id}/${m.main ?? 'index.js'}?v=${encodeURIComponent(m.version ?? '0')}`
 }
 
+/** 调插件清理函数：插件代码的 dispose 抛错不阻断摘除流程（错误隔离同 registry 纪律）。 */
+function runDisposer(featureId: string): void {
+  const dispose = disposers.get(featureId)
+  if (dispose == null) return
+  try {
+    dispose()
+  } catch (e) {
+    console.error(`[plugins] ${featureId} 清理函数失败`, e)
+  }
+  disposers.delete(featureId)
+}
+
 /** 完整摘除一个插件的运行时存在（卸载/重装前置）：清理函数 + 命令清扫 + 注册表移除。
  *  与"停用"不同——停用保留注册（面板可见），摘除连注册一起撤。previews 靠插件自己的
  *  清理函数（activate 返回的 dispose）摘除，同停用语义。 */
 function removePluginRuntime(featureId: string): void {
-  disposers.get(featureId)?.()
-  disposers.delete(featureId)
+  runDisposer(featureId)
   sweepContributions(featureId)
   unregisterFeature(featureId)
   const store = useTabStore()
@@ -171,9 +182,17 @@ async function activateEntry(entry: PluginInstallEntry): Promise<void> {
 /**
  * 装载全部插件（启动期与安装/卸载后的刷新共用同一条管线）：宿主清单 → 逐条注册 → 启用者激活。
  * 已不在清单里的运行时插件（被卸载）先完整摘除。
+ * 清单级失败（桥断/宿主异常）登记为 `pipeline` 伪条目进 loadErrors——管理页如实呈现，
+ * 不让"面板空空"被读成"没有安装任何插件"。
  */
 export async function reloadPlugins(): Promise<void> {
-  const { installs } = await api.plugins.list()
+  let installs: PluginInstallEntry[]
+  try {
+    ;({ installs } = await api.plugins.list())
+  } catch (e) {
+    setLoadError('pipeline', e instanceof Error ? e.message : String(e))
+    return
+  }
   const listed = new Set(installs.map((e) => e.manifest?.id ?? e.id))
   for (const f of listContributedFeatures()) {
     if (!listed.has(f.manifest.id)) removePluginRuntime(f.manifest.id)
@@ -187,8 +206,7 @@ export async function reloadPlugins(): Promise<void> {
  *  + 关闭已打开的自开页标签；启用 = 重新激活。卸载后的运行时重建走 reloadPlugins。 */
 export async function setPluginEnabled(featureId: string, enabled: boolean): Promise<void> {
   config.setValue('plugins', `enabled:${featureId}`, enabled)
-  disposers.get(featureId)?.()
-  disposers.delete(featureId)
+  runDisposer(featureId)
   sweepContributions(featureId)
   if (!enabled) {
     const store = useTabStore()
@@ -198,5 +216,12 @@ export async function setPluginEnabled(featureId: string, enabled: boolean): Pro
     return
   }
   const entry = getFeature(featureId)
-  if (entry?.impl.type === 'async') await entry.impl.load()
+  if (entry?.impl.type === 'async') {
+    try {
+      await entry.impl.load()
+    } catch (e) {
+      // 重激活失败与 activateEntry 同口径：进 loadErrors，管理页呈现
+      setLoadError(featureId, e instanceof Error ? e.message : String(e))
+    }
+  }
 }

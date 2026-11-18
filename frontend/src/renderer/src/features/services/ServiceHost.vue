@@ -15,34 +15,52 @@ const toasts = useToasts()
 const batchTag = useBatchTagState()
 const tagStore = useTagStore()
 
+// ── 键盘处理器的生命周期：跟随弹层开合收放（否则鼠标关闭后监听残留，越积越多） ──
+let confirmKeyHandler: ((e: KeyboardEvent) => void) | null = null
 watch(pending, (v) => {
+  if (confirmKeyHandler != null) {
+    window.removeEventListener('keydown', confirmKeyHandler)
+    confirmKeyHandler = null
+  }
   if (v == null) return
-  const onKey = (e: KeyboardEvent): void => {
+  confirmKeyHandler = (e: KeyboardEvent): void => {
     if (e.key === 'Escape') answerConfirm(false)
     else if (e.key === 'Enter') answerConfirm(true)
     else return
-    window.removeEventListener('keydown', onKey)
+    window.removeEventListener('keydown', confirmKeyHandler!)
+    confirmKeyHandler = null
   }
-  window.addEventListener('keydown', onKey)
+  window.addEventListener('keydown', confirmKeyHandler)
 })
 
 // ── 批量打标弹层 ──
 const batchChecked = ref<string[]>([])
 const batchBusy = ref(false)
 
+let batchKeyHandler: ((e: KeyboardEvent) => void) | null = null
 watch(
   batchTag,
   async (v) => {
-  batchChecked.value = []
-  batchBusy.value = false
-  if (v == null) return
-  await tagStore.refreshForWorkspace(v.workspaceId)
-    const onKey = (e: KeyboardEvent): void => {
+    if (batchKeyHandler != null) {
+      window.removeEventListener('keydown', batchKeyHandler)
+      batchKeyHandler = null
+    }
+    batchChecked.value = []
+    batchBusy.value = false
+    if (v == null) return
+    try {
+      await tagStore.refreshForWorkspace(v.workspaceId)
+    } catch (e) {
+      // 候选清单失败不拦弹层装配：空清单是假事实，得让用户看见原因
+      showToast(e instanceof Error ? e.message : String(e), 'error')
+    }
+    batchKeyHandler = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return
       closeBatchTagDialog()
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', batchKeyHandler!)
+      batchKeyHandler = null
     }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', batchKeyHandler)
   },
   { flush: 'post' }
 )

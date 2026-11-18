@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { useTagStore } from '../../stores/tag'
+import type { Tag } from '@shared/contract'
 
 const props = defineProps<{ workspaceId: string; side?: 'left' | 'right' }>()
 const tagStore = useTagStore()
@@ -32,6 +33,25 @@ async function createTag(): Promise<void> {
     tagError.value = e instanceof Error ? e.message : String(e)
   }
 }
+
+/** 声明/摘除与新建同一纪律：失败落 tagError 明示，不做模板内裸调（那会变成"点了没反应"）。 */
+async function declareTag(tag: Tag): Promise<void> {
+  tagError.value = ''
+  try {
+    await tagStore.declare(props.workspaceId, tag.id)
+  } catch (e) {
+    tagError.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+async function undeclareTag(tag: Tag): Promise<void> {
+  tagError.value = ''
+  try {
+    await tagStore.undeclare(props.workspaceId, tag.id)
+  } catch (e) {
+    tagError.value = e instanceof Error ? e.message : String(e)
+  }
+}
 </script>
 
 <template>
@@ -49,7 +69,7 @@ async function createTag(): Promise<void> {
         <span
           class="opacity-0 group-hover:opacity-100 cursor-pointer hover:text-[var(--danger)] inline-flex"
           :title="$t('tags.panel.undeclareTitle')"
-          @click.stop="tagStore.undeclare(props.workspaceId, tag.id)"
+          @click.stop="undeclareTag(tag)"
         >
           <Trash2 :size="11" />
         </span>
@@ -83,7 +103,7 @@ async function createTag(): Promise<void> {
           class="px-2 py-0.5 border border-dashed border-[var(--border)] text-[12px] text-[var(--fg-dim)]
                  hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer transition-colors"
           :title="tag.description ?? ''"
-          @click="tagStore.declare(props.workspaceId, tag.id)"
+          @click="declareTag(tag)"
         >
           {{ tag.name }}
         </button>

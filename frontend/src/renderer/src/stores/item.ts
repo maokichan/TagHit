@@ -4,6 +4,7 @@ import { api } from '@shared/api'
 import { toItemView, type ItemView } from '../lib/viewModel'
 import { extensionsFor, FILTERABLE_MEDIA_TYPES, type FilterableMediaType } from '../lib/mediaTypes'
 import type { SelectIntent } from '../features/selection'
+import { showToast } from '../features/services/dialog'
 import type { Id, ItemContext, ItemsQuery, ScanSummary } from '@shared/contract'
 
 const PAGE_SIZE = 120
@@ -23,6 +24,12 @@ export const useItemStore = defineStore('item', () => {
   const scanning = ref(false)
   const scanError = ref<string | null>(null)
   const lastScanResult = ref<ScanSummary | null>(null)
+  /** 浏览查询失败的原因（load/loadMore/refreshInPlace 共用；呈现面 = WorkspaceTab 的 error-note）。 */
+  const loadError = ref<string | null>(null)
+
+  /** 请求时序守卫：防抖只能降频不能消除竞态——慢查询后到会覆盖新结果，只认最后一次发起的响应。 */
+  let loadSeq = 0
+  const message = (e: unknown): string => (e instanceof Error ? e.message : String(e))
   /** 信息面板当前选中条目（工作区网格内单选） */
   const selected = ref<ItemView | null>(null)
   /** 多选集（Ctrl/Cmd+单击与右键聚合；批量打标/MenuContext.selection 的依据） */
@@ -101,7 +108,9 @@ export const useItemStore = defineStore('item', () => {
    * 视图时按该深度一次取回——不记或无记忆时就是普通第一页。
    */
   async function load(workspaceId: Id, depthItems?: number): Promise<void> {
+    const seq = ++loadSeq
     loading.value = true
+    loadError.value = null
     try {
       // 换了工作区 → 多选集与"选中条目"属于上一个视图，先清掉：
       // 否则信息面板会继续显示别的库的条目，从那里打开详情还会得到一个不属于本视图的序列
@@ -115,13 +124,16 @@ export const useItemStore = defineStore('item', () => {
           ? Math.ceil(depthItems / PAGE_SIZE) * PAGE_SIZE
           : PAGE_SIZE
       const res = await api.workspaces.browse(workspaceId, { ...buildQuery(0), limit })
+      if (seq !== loadSeq) return
       items.value = res.items.map(toItemView)
       total.value = res.total
       page.value = Math.max(0, Math.ceil(items.value.length / PAGE_SIZE) - 1)
       hasMore.value = items.value.length < res.total
       viewSig.value = sig
+    } catch (e) {
+      if (seq === loadSeq) loadError.value = message(e)
     } finally {
-      loading.value = false
+      if (seq === loadSeq) loading.value = false
     }
   }
 
@@ -135,30 +147,41 @@ export const useItemStore = defineStore('item', () => {
       await load(workspaceId)
       return
     }
-    const sig = viewSignature()
-    const query = buildQuery(0)
-    query.limit = Math.max(items.value.length, PAGE_SIZE)
-    const res = await api.workspaces.browse(workspaceId, query)
-    items.value = res.items.map(toItemView)
-    total.value = res.total
-    page.value = Math.max(0, Math.ceil(items.value.length / PAGE_SIZE) - 1)
-    hasMore.value = items.value.length < res.total
-    viewSig.value = sig
+    const seq = ++loadSeq
+    loadError.value = null
+    try {
+      const sig = viewSignature()
+      const query = buildQuery(0)
+      query.limit = Math.max(items.value.length, PAGE_SIZE)
+      const res = await api.workspaces.browse(workspaceId, query)
+      if (seq !== loadSeq) return
+      items.value = res.items.map(toItemView)
+      total.value = res.total
+      page.value = Math.max(0, Math.ceil(items.value.length / PAGE_SIZE) - 1)
+      hasMore.value = items.value.length < res.total
+      viewSig.value = sig
+    } catch (e) {
+      if (seq === loadSeq) loadError.value = message(e)
+    }
   }
 
   /** 加载下一页（追加到网格尾部）。成员条件已在宿主侧下推，故分页直接作用在成员集上。 */
   async function loadMore(workspaceId: Id): Promise<void> {
     if (loading.value || !hasMore.value) return
+    const seq = ++loadSeq
     loading.value = true
     try {
       const next = page.value + 1
       const res = await api.workspaces.browse(workspaceId, buildQuery(next * PAGE_SIZE))
+      if (seq !== loadSeq) return
       items.value = [...items.value, ...res.items.map(toItemView)]
       total.value = res.total
       page.value = next
       hasMore.value = items.value.length < res.total
+    } catch (e) {
+      if (seq === loadSeq) loadError.value = message(e)
     } finally {
-      loading.value = false
+      if (seq === loadSeq) loading.value = false
     }
   }
 
@@ -175,6 +198,9 @@ export const useItemStore = defineStore('item', () => {
       await load(workspaceId)
     } catch (e) {
       scanError.value = e instanceof Error ? e.message : String(e)
+      // 扫描可从多个呈现面发起（顶栏/来源根全页），scanError 的 error-note 只挂在工作区页——
+      // 经轻通知保证任何入口的失败都可见（工作区页内两处并存，属可接受的重报）
+      showToast(scanError.value, 'error')
     } finally {
       scanning.value = false
     }
@@ -402,6 +428,7 @@ export const useItemStore = defineStore('item', () => {
     loading,
     scanning,
     scanError,
+    loadError,
     lastScanResult,
     selected,
     selectedIds,

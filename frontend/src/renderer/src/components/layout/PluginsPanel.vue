@@ -5,6 +5,7 @@ import { listFeatures } from '../../features/registry'
 import { listInstalledPlugins, setPluginEnabled } from '../../features/contributedPlugins'
 import { useTabStore } from '../../stores/tab'
 import { openFeatureTab } from '../../features/tabs'
+import { showToast } from '../../features/services/dialog'
 
 defineProps<{ side?: 'left' | 'right' }>()
 
@@ -22,8 +23,13 @@ function refreshList(): void {
 }
 
 async function toggle(featureId: string, next: boolean): Promise<void> {
-  await setPluginEnabled(featureId, next)
-  refreshList()
+  try {
+    await setPluginEnabled(featureId, next)
+    refreshList()
+  } catch (e) {
+    // 启停失败（模块装载等）明着报：完整错误面在管理页，窄面板经轻通知
+    showToast(e instanceof Error ? e.message : String(e), 'error')
+  }
 }
 
 const hasContributed = computed(() => installed.value.length > 0)

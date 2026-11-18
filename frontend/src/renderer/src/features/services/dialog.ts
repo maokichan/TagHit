@@ -7,7 +7,7 @@ import { ref } from 'vue'
  * manifest.surfaces 声明所需服务；权限门落地后按声明审查。
  */
 
-// ── 确认对话框（Promise 化，单实例排队） ──
+// ── 确认对话框（Promise 化，单实例：后到覆盖先到，未决者按「取消」落定） ──
 export interface ConfirmOptions {
   title: string
   message: string
@@ -25,6 +25,8 @@ const pending = ref<PendingConfirm | null>(null)
 
 export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
+    // 单实例覆盖时，未决的旧 Promise 必须落定——否则调用方的 await 永久悬挂
+    pending.value?.resolve(false)
     pending.value = { ...opts, resolve }
   })
 }

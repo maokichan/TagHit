@@ -76,7 +76,10 @@ async function refresh(): Promise<void> {
     }
   })
 }
-void refresh()
+void refresh().catch((e) => {
+  // 清单失败明着报：空列表会被读成"没有安装任何插件"，那是假事实
+  error.value = message(e)
+})
 
 async function toggle(row: PluginRow, next: boolean): Promise<void> {
   if (busyId.value != null) return

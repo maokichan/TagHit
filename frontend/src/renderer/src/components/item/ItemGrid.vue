@@ -148,12 +148,11 @@ watch(
   (el, _old, onCleanup) => {
     if (!el) return
     measure()
-    el.addEventListener('scroll', onScroll, { passive: true })
+    // scroll 事件经模板 @scroll.passive 绑定（元素随 v-if 重建时自动跟随），此处只管尺寸观测
     resizeObs?.disconnect()
     resizeObs = new ResizeObserver(measure)
     resizeObs.observe(el)
     onCleanup(() => {
-      el.removeEventListener('scroll', onScroll)
       resizeObs?.disconnect()
       resizeObs = null
     })
@@ -182,7 +181,6 @@ onUnmounted(() => {
     // 深度 = 已加载条目数：与位置一起按视图签名记忆（返回时整页按深度取回，见 lib/scrollMemory）
     rememberView(props.memKey, scrollEl.value.scrollTop, props.items.length)
   }
-  scrollEl.value?.removeEventListener('scroll', onScroll)
   resizeObs?.disconnect()
   if (rafId) cancelAnimationFrame(rafId)
   // 框选手势挂在 window 上（拖出网格也不断线），卸载时必须收回
@@ -304,12 +302,11 @@ function observeSentinel(): void {
   )
   observer.observe(sentinel.value)
 }
-watch(() => props.hasMore, observeSentinel)
 onMounted(() => {
   // 滚动记忆：挂载时取出待还原位置（watch immediate 会在容器/数据就绪时消费它）；
   // 深度由 WorkspaceTab 在装载路径上消费（先于本组件的父级 onMounted 读同一份记忆）
   pendingRestore = props.memKey != null ? (recallView(props.memKey)?.top ?? null) : null
-  // scrollEl 就绪后挂载 sentinel 观察（nextTick 等 DOM 更新）
+  // sentinel 观察跟随 hasMore 与容器就绪（nextTick 等 DOM 更新）；hasMore 变化在此一并重挂
   watch(
     () => [props.hasMore, scrollEl.value] as const,
     () => observeSentinel(),

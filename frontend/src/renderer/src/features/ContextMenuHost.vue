@@ -3,11 +3,12 @@
  * 右键菜单宿主（壳级，App.vue 挂载一次）：读壳开合状态 → 命令注册表现场装配 → 自绘渲染。
  * 装配规则归壳：分组 nav/modify/danger（节间分隔线）、组内 order 排序、danger 警示色；
  * 交互语义：Esc / 失焦 / 点击后关闭，↑↓ 键盘导航，Enter 执行。执行带错误隔离，
- * 一个命令抛错只记日志，不带崩菜单与壳（与 FeatureBoundary/setup 隔离同一纪律）。
+ * 一个命令抛错经轻通知上报（与命令面板/快捷键执行器同一纪律），不带崩菜单与壳。
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { assembleMenu, type CommandEntry } from './commands'
 import { closeContextMenu, useContextMenuState } from './contextMenu'
+import { showToast } from './services/dialog'
 
 const state = useContextMenuState()
 
@@ -69,7 +70,9 @@ async function run(entry: CommandEntry): Promise<void> {
   try {
     await entry.run(ctx)
   } catch (e) {
+    // 失败不静默：菜单是最常用的执行通道，失败只写控制台在用户眼里就是"点了没反应"
     console.error(`[commands] ${entry.manifest.id} 执行失败`, e)
+    showToast(e instanceof Error ? e.message : String(e), 'error')
   }
 }
 </script>

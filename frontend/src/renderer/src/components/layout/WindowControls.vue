@@ -19,7 +19,8 @@ function refresh(): void {
 }
 
 function control(action: 'minimize' | 'toggleMaximize' | 'close'): void {
-  void api.window.control(action)
+  // 窗口动作失败无处呈现（失败 = 窗口没响应），只吞掉 rejection
+  void api.window.control(action).catch(() => {})
 }
 
 onMounted(() => {

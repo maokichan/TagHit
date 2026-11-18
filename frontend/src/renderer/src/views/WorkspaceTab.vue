@@ -66,7 +66,12 @@ watch(
 )
 
 onMounted(async () => {
-  await workspaceStore.refresh()
+  // 工作区清单刷新失败不阻塞视图装载（browse 不依赖它），失败随下面的 loadError 面可见
+  try {
+    await workspaceStore.refresh()
+  } catch {
+    // 清单错误已有 workspaceStore.error 在起始页明示
+  }
   // 视图条件没变（从详情页等处切回来）→ 就地刷新：不闪"加载中"、不回第一页；
   // 滚动位置由 ItemGrid 按 memKey（工作区|视图签名）还原——浏览位置跨"打开-返回"保持。
   // 条件没变但 store 被别的视图覆盖过（如切过另一个工作区标签页）→ 按视图记忆里的
@@ -99,6 +104,16 @@ function selectItem(item: ItemView, intent: SelectIntent): void {
 <template>
   <div class="h-full flex flex-col min-h-0">
     <!-- 搜索与扫描在顶栏（D44）；计数与批量动作在状态栏 -->
+
+    <div
+      v-if="itemStore.loadError"
+      class="error-note mx-3 mt-2 items-center"
+    >
+      <span class="flex-1">{{ itemStore.loadError }}</span>
+      <button @click="itemStore.loadError = null">
+        ✕
+      </button>
+    </div>
 
     <div
       v-if="itemStore.scanError"

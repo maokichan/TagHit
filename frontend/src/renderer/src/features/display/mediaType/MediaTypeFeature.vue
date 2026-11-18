@@ -7,7 +7,7 @@
  * 类别**（每类别一次 limit:1 的 browse 取 total），数量为 0 的类别不出现——
  * 视图里有什么格式，这里就有什么可点；激活中的筛选即使计数归零也保持可见（不然无法取消）。
  */
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useItemStore } from '../../../stores/item'
 import {
   FILTERABLE_MEDIA_TYPES,
@@ -23,8 +23,12 @@ let timer: number | undefined
 
 async function refresh(): Promise<void> {
   const s = ++seq
-  const c = await itemStore.categoryCounts()
-  if (s === seq) counts.value = c
+  try {
+    const c = await itemStore.categoryCounts()
+    if (s === seq) counts.value = c
+  } catch {
+    // 计数失败保留旧值（信息位非数据面）；下个触发线（视图条件变化）会自动重试
+  }
 }
 
 function schedule(): void {
@@ -33,6 +37,7 @@ function schedule(): void {
 }
 
 onMounted(refresh)
+onUnmounted(() => window.clearTimeout(timer))
 // 计数随视图条件走：换工作区 / 重查完成（total 变化）/ 范围、标签、关键字变化
 watch(
   () =>

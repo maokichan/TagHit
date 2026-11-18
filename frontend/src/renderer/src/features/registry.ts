@@ -132,18 +132,12 @@ export function resolvedIcon(entry: FeatureEntry): Component | undefined {
 }
 
 /**
- * 某呈现面应当渲染的实现：
- * - `contentTab`（全页呈现面）→ 优先 `fullPage`，未绑定则回落 `component`
- *   （内容型功能的 component 本身就是全页内容）；
- * - 其余呈现面 → `component`。
- * async 的实现由 SurfaceHost 走 defineAsyncComponent 解析，故此函数只判 `direct`。
+ * 呈现面 → 实现选取的**唯一实现**：`contentTab`（全页呈现面）优先 `fullPage`，
+ * 未绑定则回落 `component`（内容型功能的 component 本身就是全页内容）；其余呈现面 → `component`。
+ * SurfaceHost 的直连解析与 async loader 结果共用本函数——选取规则不散落第二份。
  */
-export function resolvedComponent(
-  entry: FeatureEntry | null,
-  surface: FeatureSurface
-): Component | undefined {
-  if (entry == null || entry.impl.type !== 'direct') return undefined
-  return surface === 'contentTab' ? (entry.impl.fullPage ?? entry.impl.component) : entry.impl.component
+export function pickSurfaceImpl(parts: FeatureImplParts, surface: FeatureSurface): Component | undefined {
+  return surface === 'contentTab' ? (parts.fullPage ?? parts.component) : parts.component
 }
 
 /** 该功能组件是否提供全页呈现（声明了 contentTab 槽 且 有可用实现）。 */

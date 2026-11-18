@@ -35,7 +35,12 @@ const hasPaths = computed(
 )
 
 async function refreshRoots(): Promise<void> {
-  if (activeWsId.value != null) await workspaceStore.ensureRoots(activeWsId.value)
+  if (activeWsId.value == null) return
+  try {
+    await workspaceStore.ensureRoots(activeWsId.value)
+  } catch {
+    // 取根失败：扫描钮按"无来源根"降级（权威错误面在来源根面板），不打断顶栏
+  }
 }
 watch([activeWsId, () => workspaceStore.rootsVersion], refreshRoots)
 onMounted(() => void refreshRoots())
@@ -44,8 +49,12 @@ onMounted(() => void refreshRoots())
 const declaredIds = ref<Set<string>>(new Set())
 async function refreshDeclared(): Promise<void> {
   if (activeWsId.value == null) return
-  await tagStore.refreshAll()
-  declaredIds.value = new Set(await api.workspaces.declaredTags(activeWsId.value))
+  try {
+    await tagStore.refreshAll()
+    declaredIds.value = new Set(await api.workspaces.declaredTags(activeWsId.value))
+  } catch {
+    // 声明集失败：降级为空集（建议只剩标题候选），不打断输入
+  }
 }
 
 const nameToId = computed(() => {
