@@ -20,7 +20,7 @@
 - **生命周期**（顶层目录）即状态，笔记随状态在目录间移动：
   - `proposed/` — 提案，未决或未落地；
   - [implemented/](implemented) — 已落地。文件随现实保持更新（限事实层面：路径、名称、结构），决策本身不改写；
-  - `rejected/` — 已否决，Status 行带一句否决理由。仅当其理由还能防止一次有诱惑的错误时保留，否则整篇删除；
+  - [rejected/](rejected) — 已否决，Status 行带一句否决理由。仅当其理由还能防止一次有诱惑的错误时保留，否则整篇删除；
   - `archived/`（启用后）— 有历史决策价值但不再指导未来的 implemented 笔记，冻结不修改、不作现状权威。
 - **类别**（子目录）为闭集：
   - `process/` — 仓库治理、纪律、钩子守卫、流程偏差固化；
@@ -53,7 +53,7 @@ Status: proposed
 
 - `proposed/`：`## Problem` → `## Proposal` → `## Alternatives considered` → `## Acceptance criteria` → `## Risks`
 - [implemented/](implemented)：`## Problem` → `## Decision`（现在时，写已发生的现实）→ `## Alternatives considered` → `## Consequences`（代价与所得）
-- `rejected/`：提案原样冻结，裁决只写在 Status 行
+- [rejected/](rejected)：提案原样冻结，裁决只写在 Status 行
 
 **Alternatives considered 强制**：记录决策而不记录它战胜了什么，等于邀请重新翻案。
 每条备选一段，写清它输在哪里。

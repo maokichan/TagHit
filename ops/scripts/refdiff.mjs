@@ -1,13 +1,3 @@
-/* ops-contract:
-name: refdiff
-family: probe
-purpose: 引用对账钓竿（基线 ↔ 工作树链接计数差；引用治理操典 §4.2 本仓落法）
-describe: 转换脚本出错时门禁照样全绿（掩码/错挂验不出）——链接集合不变式只有这道对账在看；钓竿不是证明，完整性靠入口面人工目检兜底。
-invoke: node ops/scripts/refdiff.mjs <基线commit>
-modes: ["(default)=对账报告：只钓损伤面，不挡提交"]
-params:
-*/
-
 /**
  * refdiff —— 引用对账（引用治理操典 §4.2 的本仓落法；操典跨项目、存仓库外）
  *

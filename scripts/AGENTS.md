@@ -10,9 +10,8 @@
   `npm run calibrate` 一键双跑，分项入口见根 `package.json` scripts（唯一清单，不在此枚举）。
 - 宿主纯模块直验（不进 CI 链）：[scripts/plugins-selfcheck.ts](plugins-selfcheck.ts)（插件安装位全链）·
   [scripts/diagnostics-selfcheck.ts](diagnostics-selfcheck.ts)（诊断快照）。
-- 开发一键：[ops/launcher.mjs](../ops/launcher.mjs)（bundle:host → vite dev → Electron；`npm run dev`，看台执行底座）·
-  打包装配走看台 `pack` 职能（`npm run pack`，工序定义住 [ops/console.json](../ops/console.json)）·
-  [scripts/doctor.ts](doctor.ts)（环境体检，全链 CI 收尾步）。
+- 开发一键：[scripts/dev.mjs](dev.mjs)（bundle:host → vite dev → Electron）· [scripts/pack.mjs](pack.mjs)（便携 zip 装配）·
+  [scripts/doctor.ts](doctor.ts)（环境体检，`npm run ci` 收尾步）。
 - 其余：[scripts/pack-plugin.mjs](pack-plugin.mjs)（插件 zip 打包参考实现，用法见 [plugins/AGENTS.md](../plugins/AGENTS.md)）·
   [scripts/make-audio-fixtures.mjs](make-audio-fixtures.mjs)（音频夹具，产物落 gitignored 运行时区）。
 

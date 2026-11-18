@@ -9,6 +9,11 @@
 | `docs/ARCHITECTURE.md` → `ARCHITECTURE-2026-08-快照.md` | 同上——旧版"项目进展与架构文档"全文（含盘符绝对路径一处，存档时已按 repoGuard 口径改 `<仓库根>` 占位）；活体版 = HEAD 的"架构活体文档" |
 | `docs/CONTEXT.md` | 退役：「两文档托管项目全部状态」的形态被开发者否决——进度与交接托管面取消，状态完全分布化（能力事实住所属能力文档，随代码更新）；托管事实经认领批落位（ARCHITECTURE / src·frontend·plugins 各入口 / frontend/docs/ 五篇 / README / 根 AGENTS §六），残余叙事由 git 历史承载 |
 | `docs/DECISIONS.md` | 退役：同上裁决——裁决事实不设中心基线，现行规范事实住所属能力文档（含 parked 项归 TODO 远期区），论证层在 `.agents/notes/`；正文 D 编号仅为本存档的行号残留，**无活体引用**（各裁决现行事实已认领至能力文档，笔记按引用即链接直链现住址） |
-| `ops/exemptions.json` | 收编：豁免单点并入治理看台定义存储 `ops/console.json`（逐字迁移，语义不变）；守卫改经装载器按名取用，豁免与链/参数同库单点 |
-| `scripts/dev.mjs` | 并入：dev 一键逻辑原样并入治理看台启动器 `ops/launcher.mjs`（行为不变），`npm run dev` 改指启动器；本文件原逻辑由其 `dev()` 承载 |
-| `scripts/pack.mjs` | 职能化：装配工序搬进看台定义存储 `ops/console.json` 的 `pack` 职能（bundle → i18n 门控 → 构建 → 归置 → electron-builder，行为不变），`npm run pack` 改指 `console run pack`；归置工序独立立契 `ops/scripts/stage-dist.mjs`。职能定义成为打包工序的唯一真理，本文件退役保可恢复 |
+| `ops/console.mjs` | 退役：治理看台引擎（契约自声明注册表 + 链编排/参数覆写/豁免装载 + CLI 与静态 WebUI）——开发者裁决其机制与建模不正确（未对「脚本本身」良好建模：持久化、执行编排、维护机制缺位，开发混杂开发模型的业务上下文），看台机制由另一项目继承实现、TagHit 未来被吸收而非自建（论证见 `.agents/notes/rejected/process/` 两篇）。守卫链本体不动，回归独立直跑 |
+| `ops/console.json` | 退役：看台定义存储（职能/工序/脚本三层 + 豁免收编）——同上裁决；豁免数据逐字迁回 `ops/exemptions.json`（比对一致无漂移），链/参数编排随看台废弃 |
+| `ops/console.html` | 退役：看台静态 WebUI（127.0.0.1 职能工作台）——同上裁决 |
+| `ops/launcher.mjs` | 退役：看台启动器（dev 一键并入件 + runCmd/portFree 原语）——同上裁决；dev 一键回归 `scripts/dev.mjs`（自本表移出、原位恢复） |
+| `ops/lib/opsconfig.mjs` | 退役：契约块解析 + 存储覆写装载器（存储缺失回退默认）——同上裁决；参数默认值回归脚本内常量、豁免回归 `ops/exemptions.json` 直读 |
+| `ops/scripts/stage-dist.mjs` | 退役：pack 装配的归置工序拆出件（看台 `pack` 职能的一步）——同上裁决；装配工序回归 `scripts/pack.mjs`（自本表移出、原位恢复） |
+
+> 附注：运行态 `ops/.console-state.json`（未跟踪、gitignore）随看台退役一并移入本目录（`console-state.json`），不留孤儿。

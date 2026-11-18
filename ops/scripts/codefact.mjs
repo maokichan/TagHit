@@ -1,14 +1,3 @@
-/* ops-contract:
-name: codefact
-family: guard
-purpose: 代码事实生成器（契约形状 AST 直抽进文档标记块；挂 pre-commit）
-describe: 散文复述代码即漂移——契约的形状事实从源码 AST 直接抽出生成进文档标记块，文档与代码的结构性脱钩从这里断根；check 比对陈旧即拦。
-invoke: node ops/scripts/codefact.mjs gen|check|hook
-modes: ["gen=重新生成事实块", "check=同步校验：陈旧即挡", "hook=pre-commit 门控"]
-fixed: 抽取单元注册表 UNITS 属行为住代码；抽取源豁免经定义存储按名取用
-params:
-*/
-
 /**
  * codefact —— 代码事实生成器（契约形状从代码 AST 直抽，注入文档标记块；挂在 git pre-commit）
  *
@@ -33,7 +22,7 @@ params:
  *
  * ── 单元注册 ──
  * 新契约面 = 在 UNITS 加一个单元（文件 + 构建函数），文档里插标记对即可。抽取源文件
- * 豁免单点登记 ops/console.json（guards 含 "codefact" 的条目 = 不参与抽取，理由随行）。
+ * 豁免单点登记 ops/exemptions.json（guards 含 "codefact" 的条目 = 不参与抽取，理由随行）。
  * 运行环境：Node ESM + frontend/node_modules/typescript（仓内依赖，编译器 API）。
  */
 
@@ -41,14 +30,14 @@ import { createRequire } from 'node:module'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadConfig } from '../lib/opsconfig.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const require2 = createRequire(import.meta.url)
 const ts = require2(join(ROOT, 'frontend', 'node_modules', 'typescript', 'lib', 'typescript.js'))
 
-/** 抽取源豁免单点登记于 ops/console.json（path + guards + reason），经装载器按名取用。 */
-const EXEMPT = loadConfig(import.meta.url).exemptions
+/** 抽取源豁免单点登记于 ops/exemptions.json（path + guards + reason），按守卫名取用。 */
+const EXEMPT = JSON.parse(readFileSync(join(ROOT, 'ops', 'exemptions.json'), 'utf8'))
+  .exemptions.filter((e) => e.guards.includes('codefact')).map((e) => e.path)
 const isExempt = (p) => EXEMPT.some((pre) => (pre.endsWith('/') ? p.startsWith(pre) : p === pre))
 
 const collapse = (t) => t.replace(/\r/g, '').replace(/\s+/g, ' ').trim()

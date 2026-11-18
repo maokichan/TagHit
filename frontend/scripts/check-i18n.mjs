@@ -1,14 +1,3 @@
-/* ops-contract:
-name: check-i18n
-family: guard
-purpose: i18n 文案机检（键对账 + 中文残留基线对照；--strict 为门控态，CI 随行）
-describe: 回落机制会把「英文包漏了一条」静默吞掉（缺 key 告警是 dev 条件编译，打包态被剥掉）——只有机器对账才知道；残留基线让新建文本不会在集成时被忘记。
-invoke: node scripts/check-i18n.mjs [keys|residue] [--strict] [--update-baseline] [--accept-new]
-modes: ["(default)=两探针警告态", "--strict=门控态：缺键/基线外新增即挡"]
-fixed: 基线只收不涨（--update-baseline 只删已消失；收纳新增须显式 --accept-new）；豁免经看台定义存储按名取用
-params:
-*/
-
 /**
  * check-i18n —— i18n 文案机检（D50/D51 随行件，check-templates / check-style 同族）。
  * 两个探针，一个脚本：
@@ -28,8 +17,8 @@ params:
  *   node scripts/check-i18n.mjs residue --update-baseline              # 只清理基线中已消失条目
  *   node scripts/check-i18n.mjs residue --update-baseline --accept-new # 连当前新增一并收进基线
  *
- * 范围边界：跟踪面 = 渲染层 UI 源码（.vue/.ts）；**文件级豁免统一登记 ops/console.json**
- * （__tests__ / i18n 语言包 / styleguide，经看台装载器按名取用），行级规则（注释剥离、console.*
+ * 范围边界：跟踪面 = 渲染层 UI 源码（.vue/.ts）；**文件级豁免统一登记 ops/exemptions.json**
+ * （__tests__ / i18n 语言包 / styleguide，按 guards 名取用），行级规则（注释剥离、console.*
  * 行）是本探针机制内部规则。host 侧中文 = 调试细节（D50）、docs 中文 = 政策（docGuard 管）、
  * 插件中文 = 插件资产（D51 自译）——均不在跟踪面。基线只收不涨：--update-baseline 只删已消失
  * 条目，新增必须显式 --accept-new（有意识收纳 = 抽取批的工作底稿）。
@@ -39,7 +28,6 @@ params:
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadConfig } from '../../ops/lib/opsconfig.mjs'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const frontendDir = join(scriptDir, '..')
@@ -48,8 +36,9 @@ const localesDir = join(frontendDir, 'src', 'renderer', 'src', 'i18n', 'locales'
 const rendererSrc = join(frontendDir, 'src', 'renderer', 'src')
 const baselinePath = join(scriptDir, 'i18n-residue-baseline.json')
 
-/** 文件级豁免单点登记于 ops/console.json（path + guards + reason），经装载器按名取用。 */
-const EXEMPT = loadConfig(import.meta.url).exemptions
+/** 文件级豁免单点登记于 ops/exemptions.json（path + guards + reason），按守卫名取用。 */
+const EXEMPT = JSON.parse(readFileSync(join(repoRoot, 'ops', 'exemptions.json'), 'utf8'))
+  .exemptions.filter((e) => e.guards.includes('check-i18n')).map((e) => e.path)
 const isExempt = (rel) => EXEMPT.some((pre) => (pre.endsWith('/') ? rel.startsWith(pre) : rel === pre))
 
 const args = process.argv.slice(2)

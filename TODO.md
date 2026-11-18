@@ -105,9 +105,6 @@ asarUnpack better-sqlite3、files 只收编译产物 + 三件套；插件经 @pl
 复验由开发者执行）。ABI 首轮已过（better-sqlite3 在真机正常装载），样本仅一台。**随包一句话说明**（SmartScreen 弹窗走"更多信息 → 仍要运行"；要免提示再上签名，Azure Trusted Signing 类月费方案，用户群扩大后再议）。
 
 - **远端 CI（GitHub Actions）**：待仓库有远端再接——Node 24 + 只装 frontend 依赖（校准走 node:sqlite，不需要编译 better-sqlite3）；本地门 = `npm run ci`（CONTEXT 已退役入 trash，无中心状态页）。
-- **治理看台后续增量**（v2 已落地：职能化——职能/工序/脚本三层，pack/ci 职能化入存储，WebUI 职能工作台为主面；
-  词汇与机制见 [ops/AGENTS.md](ops/AGENTS.md) 看台节）：**WebUI 流式输出**（pack 全工序分钟级，现同步等待）、
-  **校准族立契**（scripts/s3x-*）、**跨仓泛化**（多仓注册表——泛化是看台自身演化的事，动前先立裁决）。
 - **测试三件套**（方案裁决：成熟工具为主，自研只留场景；渲染层断言归 Vitest）：
   - **Vitest**：渲染层纯逻辑断言已入常规校验链（桥包装不变式、入参纯化、顺序上下文解析、路由命中、缺桥报错等）；剩余——**校准脚本可选迁入**（裁决原文"承接校准脚本可选"）与组件级断言（需 happy-dom）；
   - **fast-check**：property-based 打输入边界；首选靶子是"路径判定 vs SQL 译文等价"（双实现漂移面，比手工样本强）；
