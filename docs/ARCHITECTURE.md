@@ -128,6 +128,13 @@
   - `addGroupMember(groupId: Id, tagId: Id): Promise<void>`
   - `removeGroupMember(groupId: Id, tagId: Id): Promise<void>`
   - `listGroupMemberships(opts?: { groupId?: Id; tagId?: Id }): Promise<GroupMember[]>`
+  - `createDimension(input: NewDimension): Promise<Dimension>`
+  - `renameDimension(id: Id, name: string): Promise<void>`
+  - `deleteDimension(id: Id): Promise<void>`
+  - `listDimensions(): Promise<Dimension[]>`
+  - `reorderDimensions(orderedIds: Id[]): Promise<void>`
+  - `clearTagDimension(dimensionId: Id): Promise<void>`
+  - `setTagDimension(tagId: Id, dimensionId: Id | null): Promise<void>`
 
 <!-- codefact:end -->
   领域实体形状（生成器托管）：
@@ -146,6 +153,7 @@
   - `id: Id`
   - `name: string`
   - `description: string | null`
+  - `dimensionId: Id | null`
   - `createdAt: string`
 - `interface Collection`：
   - `id: Id`
@@ -281,6 +289,12 @@ src/host/   主进程装配：SQLite 存储 + 真时钟/UUID + 逐端点注册�
   - `'group.delete'` ← ([groupId: Id]) → `null`
   - `'group.list'` ← ([]) → `Group[]`
   - `'group.members'` ← ([]) → `GroupMember[]`
+  - `'dimension.list'` ← ([]) → `Dimension[]`
+  - `'dimension.create'` ← ([name: string]) → `Dimension`
+  - `'dimension.rename'` ← ([{ dimensionId: Id; name: string }]) → `null`
+  - `'dimension.delete'` ← ([dimensionId: Id]) → `null`
+  - `'dimension.reorder'` ← ([orderedIds: Id[]]) → `null`
+  - `'tags.setDimension'` ← ([{ tagId: Id; dimensionId: Id | null }]) → `null`
   - `'window.control'` ← ([action: WindowAction]) → `null`
   - `'window.isMaximized'` ← ([]) → `boolean`
 - 单向端点（无回程，调用前渲染层预检）：

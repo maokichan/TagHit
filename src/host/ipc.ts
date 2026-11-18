@@ -22,6 +22,7 @@
 
 import type {
   Collection,
+  Dimension,
   DomainErrorCode,
   Group,
   GroupMember,
@@ -52,6 +53,7 @@ import type { ScanOptions, ScanSummary } from '../application/index.ts'
 export type {
   BrowseResult,
   Collection,
+  Dimension,
   Group,
   GroupMember,
   Id,
@@ -247,6 +249,14 @@ export interface IpcContracts {
   'group.list': { args: []; result: Group[] }
   'group.members': { args: []; result: GroupMember[] }
 
+  // ---- 维度 dimension：tag 的属性轴（呈现/管理分区轴；一签一维度，null = 未分类） ----
+  'dimension.list': { args: []; result: Dimension[] }
+  'dimension.create': { args: [name: string]; result: Dimension }
+  'dimension.rename': { args: [{ dimensionId: Id; name: string }]; result: null }
+  'dimension.delete': { args: [dimensionId: Id]; result: null }
+  'dimension.reorder': { args: [orderedIds: Id[]]; result: null }
+  'tags.setDimension': { args: [{ tagId: Id; dimensionId: Id | null }]; result: null }
+
   // ---- 窗口 window：壳级控制（无边框窗口的自绘控制键；主进程能力，非业务用例） ----
   'window.control': { args: [action: WindowAction]; result: null }
   'window.isMaximized': { args: []; result: boolean }
@@ -362,6 +372,13 @@ export interface TaghitRendererApi {
   deleteGroup(groupId: Id): Promise<IpcResult<'group.delete'>>
   listGroups(): Promise<IpcResult<'group.list'>>
   listGroupMemberships(): Promise<IpcResult<'group.members'>>
+
+  listDimensions(): Promise<IpcResult<'dimension.list'>>
+  createDimension(name: string): Promise<IpcResult<'dimension.create'>>
+  renameDimension(input: { dimensionId: Id; name: string }): Promise<IpcResult<'dimension.rename'>>
+  deleteDimension(dimensionId: Id): Promise<IpcResult<'dimension.delete'>>
+  reorderDimensions(orderedIds: Id[]): Promise<IpcResult<'dimension.reorder'>>
+  setTagDimension(input: { tagId: Id; dimensionId: Id | null }): Promise<IpcResult<'tags.setDimension'>>
 
   windowControl(action: WindowAction): Promise<IpcResult<'window.control'>>
   isWindowMaximized(): Promise<IpcResult<'window.isMaximized'>>

@@ -22,6 +22,7 @@ import type {
   Collection,
   CollectionMember,
   Declaration,
+  Dimension,
   Group,
   GroupMember,
   Id,
@@ -44,6 +45,7 @@ import type {
   ItemWindow,
   ItemWindowQuery,
   NewCollection,
+  NewDimension,
   NewGroup,
   NewTag,
   NewWorkspace,
@@ -56,10 +58,11 @@ import type {
 type Row = Record<string, unknown>
 
 /**
- * schema 版本（`PRAGMA user_version`）。0 = 无版本位的旧库或新库，1 = items 三个派生列（width/height/previewUri）齐备。
+ * schema 版本（`PRAGMA user_version`）。0 = 无版本位的旧库或新库，
+ * 1 = items 三个派生列（width/height/previewUri）齐备，2 = 维度（dimensions 表 + tags.dimensionId 列）。
  * 加列/改表一律走 migrate() 的版本化步骤，不再靠"构造时吞异常"隐式演进。
  */
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 
 /** 同步 SQLite 驱动最小接口：node:sqlite DatabaseSync 与 better-sqlite3 Database 均满足。 */
 export interface SyncSqlite {
@@ -89,7 +92,16 @@ function toTag(row: Row): Tag {
     id: row.id as string,
     name: row.name as string,
     description: (row.description as string | null) ?? null,
+    dimensionId: (row.dimensionId as string | null) ?? null,
     createdAt: row.createdAt as string,
+  }
+}
+
+function toDimension(row: Row): Dimension {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    order: Number(row.order),
   }
 }
 
@@ -152,10 +164,19 @@ function* chunked<T>(items: readonly T[], size: number): Generator<T[]> {
 const SCHEMA = `
 PRAGMA foreign_keys = ON;
 
+-- 维度（tag 的属性轴）：呈现顺序 order 由用户显式管理（reorder 全序排列）
+CREATE TABLE IF NOT EXISTS dimensions (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  "order" INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_dimensions_name ON dimensions (LOWER(TRIM(name)));
+
 CREATE TABLE IF NOT EXISTS tags (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   description TEXT,
+  dimensionId TEXT REFERENCES dimensions(id),
   createdAt TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_tags_name ON tags (LOWER(TRIM(name)));
@@ -291,6 +312,13 @@ export class SqliteStore implements Store {
     for (const [name, ddl] of wanted) {
       if (!present.has(name)) this.db.exec(`ALTER TABLE items ADD COLUMN ${ddl}`)
     }
+    // v2：维度（tag 的属性轴）——dimensions 表已随 SCHEMA 建齐（IF NOT EXISTS），旧库补 tags 列
+    const tagCols = new Set(
+      (this.all('PRAGMA table_info(tags)', []) as Row[]).map((r) => String(r.name))
+    )
+    if (!tagCols.has('dimensionId')) {
+      this.db.exec('ALTER TABLE tags ADD COLUMN dimensionId TEXT REFERENCES dimensions(id)')
+    }
     this.db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
   }
 
@@ -346,7 +374,13 @@ export class SqliteStore implements Store {
     if (name.length === 0) throw invalid('标签名不能为空')
     if (this.tagNameExists(name)) throw conflict(`标签名已存在：${name}`)
     if (this.idExists('tags', input.id)) throw conflict(`标签 id 重复：${input.id}`)
-    const tag: Tag = { id: input.id, name, description: input.description ?? null, createdAt: input.createdAt }
+    const tag: Tag = {
+      id: input.id,
+      name,
+      description: input.description ?? null,
+      dimensionId: null,
+      createdAt: input.createdAt,
+    }
     this.run('INSERT INTO tags (id, name, description, createdAt) VALUES (?,?,?,?)', [
       tag.id,
       tag.name,
@@ -1128,6 +1162,59 @@ export class SqliteStore implements Store {
     return this.all(sql, params).map((r) => ({ groupId: r.groupId as string, tagId: r.tagId as string }))
   }
 
+  // ---- 维度（tag 的属性轴） ----------------------------------------------
+
+  async createDimension(input: NewDimension): Promise<Dimension> {
+    if (this.idExists('dimensions', input.id)) throw conflict(`维度 id 重复：${input.id}`)
+    if (this.dimensionNameExists(input.name)) throw conflict(`维度名已存在：${input.name}`)
+    const d: Dimension = { id: input.id, name: input.name, order: input.order }
+    this.run('INSERT INTO dimensions (id, name, "order") VALUES (?,?,?)', [d.id, d.name, d.order])
+    return d
+  }
+
+  async renameDimension(id: Id, name: string): Promise<void> {
+    if (!this.idExists('dimensions', id)) throw notFound('维度', id)
+    // 同名冲突（自身除外）：唯一索引 ux_dimensions_name 会拦，这里预检给出干净 CONFLICT
+    const taken = this.get(
+      'SELECT id FROM dimensions WHERE LOWER(TRIM(name)) = LOWER(?) AND id != ?',
+      [name, id]
+    )
+    if (taken != null) throw conflict(`维度名已存在：${name}`)
+    this.run('UPDATE dimensions SET name = ? WHERE id = ?', [name, id])
+  }
+
+  async deleteDimension(id: Id): Promise<void> {
+    if (this.run('DELETE FROM dimensions WHERE id = ?', [id]).changes === 0) throw notFound('维度', id)
+  }
+
+  async listDimensions(): Promise<Dimension[]> {
+    return this.all('SELECT * FROM dimensions', [])
+      .map(toDimension)
+      .sort((a, b) => a.order - b.order || compareTagName(a, b))
+  }
+
+  async reorderDimensions(orderedIds: Id[]): Promise<void> {
+    const current = this.all('SELECT id FROM dimensions', []).map((r) => r.id as string)
+    if (!isPermutationOf(current, orderedIds)) throw invalid('重排必须恰好是当前维度集合的一个排列')
+    this.inTx(() => {
+      orderedIds.forEach((id, i) => {
+        this.run('UPDATE dimensions SET "order" = ? WHERE id = ?', [i, id])
+      })
+    })
+  }
+
+  async clearTagDimension(dimensionId: Id): Promise<void> {
+    this.run('UPDATE tags SET dimensionId = NULL WHERE dimensionId = ?', [dimensionId])
+  }
+
+  async setTagDimension(tagId: Id, dimensionId: Id | null): Promise<void> {
+    this.requireTag(tagId)
+    if (dimensionId != null) this.requireDimension(dimensionId)
+    this.inTx(() => {
+      this.run('UPDATE tags SET dimensionId = ? WHERE id = ?', [dimensionId, tagId])
+    })
+  }
+
   // ---- 内部辅助 -----------------------------------------------------------
 
   private run(sql: string, params: unknown[]) {
@@ -1150,6 +1237,15 @@ export class SqliteStore implements Store {
   private tagNameExists(name: string): boolean {
     // 等价译文（domain/rules.tagNameTaken）——唯一索引 ux_tags_name 是这条判定的存储侧落点
     return this.get('SELECT 1 AS x FROM tags WHERE LOWER(TRIM(name)) = LOWER(?)', [name]) !== null
+  }
+
+  private dimensionNameExists(name: string): boolean {
+    // 等价译文（domain/rules.dimensionNameTaken）——唯一索引 ux_dimensions_name 是这条判定的存储侧落点
+    return this.get('SELECT 1 AS x FROM dimensions WHERE LOWER(TRIM(name)) = LOWER(?)', [name]) !== null
+  }
+
+  private requireDimension(id: Id): void {
+    if (!this.idExists('dimensions', id)) throw notFound('维度', id)
   }
 
   private requireTag(id: Id): void {

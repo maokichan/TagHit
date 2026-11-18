@@ -14,6 +14,7 @@ import { useTagStore } from '../../../stores/tag'
 import { openTagTab } from '../../tabs'
 import { formatDate, formatSize } from '../../../lib/format'
 import { suggestTags } from '../../../lib/tagSuggest'
+import { groupTagsByDimension } from '../../../lib/tagDimensions'
 import TagChip from '../../../components/common/TagChip.vue'
 import { useDetailWorkbenchContext } from '../context'
 import { showToast } from '../../services/dialog'
@@ -121,6 +122,9 @@ const tagMatches = computed(() =>
   })
 )
 
+/** 阅读态标签区按维度分区（维度表经 tagStore 装载；未分类/悬空引用归「其他」档殿后）。 */
+const dimGroups = computed(() => groupTagsByDimension(ctx.item.tags, tagStore.dimensions))
+
 /** chip 显示速打键号（"3·风景"），映射配置在标签全页。 */
 const pinnedDigits = computed(() => {
   const ws = workspaceId.value
@@ -214,17 +218,26 @@ function openProfile(t: { id: Id; name: string }): void {
             />
           </template>
         </template>
-        <!-- 阅读态：词元去框化（P6 一页一重心——形态即状态，不可改就不长可改的样子） -->
+        <!-- 阅读态：词元去框化（P6 一页一重心——形态即状态，不可改就不长可改的样子）；
+             按维度分区呈现（order 升序，未分类归「其他」档殿后；单组不立标签防噪声） -->
         <template v-else>
-          <button
-            v-for="tag in ctx.item.tags"
-            :key="tag.id"
-            class="chip--text"
-            :title="$t('wb.info.dblclickProfile')"
-            @dblclick="openProfile(tag)"
-          >
-            {{ tag.name }}
-          </button>
+          <template v-for="g in dimGroups" :key="g.dimension?.id ?? '__other'">
+            <div
+              v-if="dimGroups.length > 1"
+              class="text-[11px] text-[var(--fg-dim)] w-full mt-1 first:mt-0"
+            >
+              {{ g.dimension?.name ?? $t('wb.info.dimOther') }}
+            </div>
+            <button
+              v-for="tag in g.tags"
+              :key="tag.id"
+              class="chip--text"
+              :title="$t('wb.info.dblclickProfile')"
+              @dblclick="openProfile(tag)"
+            >
+              {{ tag.name }}
+            </button>
+          </template>
         </template>
       </div>
 

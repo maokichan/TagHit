@@ -31,6 +31,7 @@ import type {
   Collection,
   CollectionMember,
   Declaration,
+  Dimension,
   Group,
   GroupMember,
   Id,
@@ -70,6 +71,13 @@ export interface NewCollection {
   /** 空条目·锚（承接作品标签）；须先建锚条目再建作品。 */
   anchorItemId: Id
   createdAt: string
+}
+
+export interface NewDimension {
+  id: Id
+  name: string
+  /** 呈现顺序（应用层创建时取 max(order)+1；重排走 reorderDimensions 全序排列）。 */
+  order: number
 }
 
 export interface NewGroup {
@@ -450,4 +458,34 @@ export interface Store {
 
   /** 成员行查询。可按 groupId / tagId 过滤。 */
   listGroupMemberships(opts?: { groupId?: Id; tagId?: Id }): Promise<GroupMember[]>
+
+  // ---- 维度 dimension（tag 的属性轴；一签一维度，null = 未分类） ------------
+
+  /** 新建维度。空名（trim 后）→ INVALID；同名（trim + 小写口径，见 domain/rules.dimensionNameTaken）→ CONFLICT。返回创建实体。 */
+  createDimension(input: NewDimension): Promise<Dimension>
+
+  /** 改名。不存在 → NOT_FOUND；同名冲突（自身除外）→ CONFLICT。 */
+  renameDimension(id: Id, name: string): Promise<void>
+
+  /**
+   * 删维度行。挂在该维度上的标签的 dimensionId 清理是应用层级联用例
+   * （事务内先 clearTagDimension 再删行——sqlite 侧有外键，裸删会撞 FK，
+   * 业务代码一律走 deleteDimensionCascade，不走裸动词）。
+   */
+  deleteDimension(id: Id): Promise<void>
+
+  /** 全部维度，按 order 升序（同值按名升序稳定）。 */
+  listDimensions(): Promise<Dimension[]>
+
+  /**
+   * 整体重排：orderedIds 必须是当前维度集合的一个排列（domain/rules.isPermutationOf），
+   * 否则 → INVALID（防静默丢维度）；order 按数组下标重写（0 起）。
+   */
+  reorderDimensions(orderedIds: Id[]): Promise<void>
+
+  /** 批量清空挂在该维度上的标签的 dimensionId（删除级联用例的助手；维度不存在也 no-op）。 */
+  clearTagDimension(dimensionId: Id): Promise<void>
+
+  /** 设置标签的维度（一签一维度；null = 归未分类）。tag 不存在 → NOT_FOUND；dimension 非空且不存在 → NOT_FOUND。 */
+  setTagDimension(tagId: Id, dimensionId: Id | null): Promise<void>
 }

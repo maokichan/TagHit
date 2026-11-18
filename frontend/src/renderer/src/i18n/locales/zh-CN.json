@@ -91,7 +91,9 @@
     "save": "保存",
     "cancel": "取消",
     "editorHint": "Markdown；正文与链接都留空 = 清除主页",
-    "emptyPage": "还没有主页内容——「编辑」写点什么。"
+    "emptyPage": "还没有主页内容——「编辑」写点什么。",
+    "dimension": "维度",
+    "uncategorized": "未分类"
   },
   "layout": {
     "activity": {
@@ -479,7 +481,8 @@
       "empty": "未声明任何标签",
       "createAndDeclareTitle": "创建并声明到本工作区",
       "declareAvailable": "可声明"
-    }
+    },
+    "hookOutsideProvide": "useTagsPage 必须在 TagsFullPage provide 之后使用"
   },
   "files": {
     "title": "文件管理",
@@ -581,7 +584,8 @@
         "modified": "修改时间",
         "path": "路径",
         "added": "收录时间"
-      }
+      },
+      "dimOther": "其他"
     }
   },
   "pluginsPanel": {
@@ -638,5 +642,35 @@
     "CONFLICT": "与现有数据冲突",
     "INVALID": "输入不合法",
     "UNKNOWN": "内部错误"
+  },
+  "pool": {
+    "colDimension": "维度",
+    "dimFilterOn": "取消维度筛选",
+    "dimFilteredBy": "维度：{name}"
+  },
+  "dimensions": {
+    "title": "维度",
+    "newPlaceholder": "新维度名",
+    "newAria": "新维度名",
+    "new": "新建维度",
+    "loading": "维度装载中…",
+    "empty": "还没有维度——给标签定一条属性轴（作者/风格/曲风…），详情页与主页按它分区。",
+    "rename": "改名",
+    "renameAria": "改名维度：{name}",
+    "deleteTitle": "删除维度",
+    "deleteAria": "删除维度：{name}",
+    "deleteConfirm": "删除维度「{name}」？其下 {n} 个标签将归入未分类（不删除标签）。",
+    "moveUp": "上移",
+    "moveUpAria": "上移维度：{name}",
+    "moveDown": "下移",
+    "moveDownAria": "下移维度：{name}",
+    "filterHint": "点击：池总表只看此维度"
+  },
+  "selection": {
+    "assignDimension": "维度赋值",
+    "assign": "赋值",
+    "dimensionNone": "未分类",
+    "pickDimension": "选择维度（未分类 = 清除）",
+    "batchDimensionAria": "批选维度"
   }
 }

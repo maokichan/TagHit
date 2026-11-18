@@ -145,6 +145,27 @@ export const api = {
     },
     async pairStats(q: { workspaceId: Id; kind: 'cooccur' | 'mutex'; limit: number }) {
       return unwrap(await bridge().tagPairStats(q))
+    },
+    /** 一签一维度赋值（null = 归未分类）。 */
+    async setDimension(tagId: Id, dimensionId: Id | null): Promise<void> {
+      unwrap(await bridge().setTagDimension({ tagId, dimensionId }))
+    }
+  },
+  dimensions: {
+    async list() {
+      return unwrap(await bridge().listDimensions())
+    },
+    async create(name: string) {
+      return unwrap(await bridge().createDimension(name))
+    },
+    async rename(dimensionId: Id, name: string): Promise<void> {
+      unwrap(await bridge().renameDimension({ dimensionId, name }))
+    },
+    async remove(dimensionId: Id): Promise<void> {
+      unwrap(await bridge().deleteDimension(dimensionId))
+    },
+    async reorder(orderedIds: Id[]): Promise<void> {
+      unwrap(await bridge().reorderDimensions(orderedIds))
     }
   },
   groups: {

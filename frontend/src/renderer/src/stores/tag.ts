@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { api } from '@shared/api'
-import type { Id, Tag } from '@shared/contract'
+import type { Dimension, Id, Tag } from '@shared/contract'
 
 /**
- * 标签 store：全局标签池 + 工作区声明集。
+ * 标签 store：全局标签池 + 工作区声明集 + 维度（tag 的属性轴）。
  * 标签层级（TagNode/关联）不在契约 v0：设置页层级管理降级。
  */
 export const useTagStore = defineStore('tag', () => {
@@ -18,6 +18,40 @@ export const useTagStore = defineStore('tag', () => {
     return allTags.value.filter((t) => declared.has(t.id))
   })
   const loading = ref(false)
+
+  /** 维度全表（order 升序；详情页分组/池总表列/全页维度分区共用一份）。 */
+  const dimensions = ref<Dimension[]>([])
+  const dimensionById = computed(() => new Map(dimensions.value.map((d) => [d.id, d])))
+
+  async function refreshDimensions(): Promise<void> {
+    dimensions.value = await api.dimensions.list()
+  }
+
+  async function createDimension(name: string): Promise<Dimension> {
+    const d = await api.dimensions.create(name)
+    await refreshDimensions()
+    return d
+  }
+
+  async function renameDimension(id: Id, name: string): Promise<void> {
+    await api.dimensions.rename(id, name)
+    await refreshDimensions()
+  }
+
+  async function removeDimension(id: Id): Promise<void> {
+    await api.dimensions.remove(id)
+    await refreshDimensions()
+  }
+
+  async function reorderDimensions(orderedIds: Id[]): Promise<void> {
+    await api.dimensions.reorder(orderedIds)
+    await refreshDimensions()
+  }
+
+  /** 一签一维度赋值（null = 归未分类）。 */
+  async function setTagDimension(tagId: Id, dimensionId: Id | null): Promise<void> {
+    await api.tags.setDimension(tagId, dimensionId)
+  }
 
   /** 刷新全局标签池（空文本 = 全部，按名升序） */
   async function refreshAll(): Promise<void> {
@@ -85,6 +119,14 @@ export const useTagStore = defineStore('tag', () => {
     tags,
     allTags,
     loading,
+    dimensions,
+    dimensionById,
+    refreshDimensions,
+    createDimension,
+    renameDimension,
+    removeDimension,
+    reorderDimensions,
+    setTagDimension,
     refreshAll,
     refreshForWorkspace,
     create,

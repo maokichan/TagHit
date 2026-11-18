@@ -38,6 +38,15 @@ export function isSelfLink(from: Id, to: Id): boolean {
 }
 
 /**
+ * 维度名唯一性判定（Dimension 实体不变量）：与标签名同一比较键口径（trim + 小写）。
+ * SQLite 译文：LOWER(TRIM(name)) 唯一索引 + 同式查询。
+ */
+export function dimensionNameTaken(dims: readonly { name: string }[], name: string): boolean {
+  const target = name.trim().toLowerCase()
+  return dims.some((d) => d.name.trim().toLowerCase() === target)
+}
+
+/**
  * 重排合法性：next 必须是 current 的一个**排列**（集合相同、无重复、无增删）。
  * 防静默丢成员——成员增删走 appendCollectionMember / removeCollectionMember。
  */

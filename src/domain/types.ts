@@ -44,7 +44,20 @@ export interface Tag {
   id: Id
   name: string
   description: string | null
+  /** 维度（tag 的属性轴）；null = 未分类（详情页归「其他」档）。一签一维度。 */
+  dimensionId: Id | null
   createdAt: string
+}
+
+/**
+ * 维度：tag 的属性轴（作者/人物/曲风……由领域自定）——条目呈现与管理的分区轴，
+ * 与「组」分家：组是池管理篮子（不出现在条目呈现面），维度出现在呈现面。
+ * order = 用户显式管理的呈现顺序（详情页分区/主页左栏/池总表；未分类恒排最后）。
+ */
+export interface Dimension {
+  id: Id
+  name: string
+  order: number
 }
 
 /** 标签主页外链（有序数组承载顺序）。 */

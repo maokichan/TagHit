@@ -20,6 +20,7 @@ export type {
   // 实体与查询形状
   BrowseResult,
   Collection,
+  Dimension,
   Group,
   GroupMember,
   Id,

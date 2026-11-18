@@ -28,6 +28,7 @@ import {
   appendCollectionMember,
   browseWorkspace,
   createCollection,
+  createDimension,
   createGroup,
   createTag,
   createWorkspace,
@@ -39,11 +40,13 @@ import {
   tagStats,
   updateTagDescription,
   deleteCollectionCascade,
+  deleteDimensionCascade,
   deleteGroupCascade,
   deleteItemCascade,
   deleteTagCascade,
   deleteWorkspaceCascade,
   addGroupMember,
+  listDimensions,
   listGroupMemberships,
   listGroups,
   getWorkspace,
@@ -58,12 +61,15 @@ import {
   removeCollectionMember,
   removeGroupMember,
   renameCollection,
+  renameDimension,
   renameGroup,
   reorderCollectionMembers,
+  reorderDimensions,
   scanWorkspace,
   searchTags,
   setNodeState,
   setSubtreeState,
+  setTagDimension,
   tagItem,
   tagItems,
   trashFsEntry,
@@ -549,6 +555,22 @@ function registerHandlers(): void {
   )
   ipcMain.handle('group.list', () => envelope(listGroups(services)))
   ipcMain.handle('group.members', () => envelope(listGroupMemberships(services)))
+
+  // ---- 维度（tag 的属性轴：呈现/管理分区轴；删除 = 先清挂载再删行，标签归未分类） ----
+  ipcMain.handle('dimension.list', () => envelope(listDimensions(services)))
+  ipcMain.handle('dimension.create', (_event, name: string) => envelope(createDimension(services, name)))
+  ipcMain.handle('dimension.rename', (_event, input: { dimensionId: Id; name: string }) =>
+    envelope(renameDimension(services, input.dimensionId, input.name).then(() => null))
+  )
+  ipcMain.handle('dimension.delete', (_event, dimensionId: Id) =>
+    envelope(deleteDimensionCascade(services, dimensionId).then(() => null))
+  )
+  ipcMain.handle('dimension.reorder', (_event, orderedIds: Id[]) =>
+    envelope(reorderDimensions(services, orderedIds).then(() => null))
+  )
+  ipcMain.handle('tags.setDimension', (_event, input: { tagId: Id; dimensionId: Id | null }) =>
+    envelope(setTagDimension(services, input.tagId, input.dimensionId).then(() => null))
+  )
 
   // ---- 窗口（壳级：无边框窗口的自绘控制键，直接操作发起方所在窗口） ----
   ipcMain.handle('window.control', (_event, action: 'minimize' | 'toggleMaximize' | 'close') => {

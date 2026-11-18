@@ -35,6 +35,12 @@ const tag = computed(() => tagStore.byId(props.id))
 const error = ref<string | null>(null)
 const loaded = ref(false)
 
+/** 本标签所属维度（信息条事实行）；未分类/悬空引用呈现为「未分类」。 */
+const dimensionName = computed(() => {
+  const d = tag.value?.dimensionId != null ? tagStore.dimensionById.get(tag.value.dimensionId) : null
+  return d?.name ?? t('tagProfile.uncategorized')
+})
+
 // ---- 主页文档 ---------------------------------------------------------------
 const profile = ref<TagProfile | null>(null)
 
@@ -51,7 +57,7 @@ async function load(): Promise<void> {
   error.value = null
   loaded.value = false
   try {
-    await tagStore.refreshAll()
+    await Promise.all([tagStore.refreshAll(), tagStore.refreshDimensions()])
     const [p, allStats] = await Promise.all([api.tags.getProfile(props.id), api.tags.stats()])
     profile.value = p
     statsRow.value = allStats.find((s) => s.tagId === props.id) ?? null
@@ -203,6 +209,10 @@ const hasContent = computed(
                   <dd class="min-w-0 flex-1 break-words" :title="tag.description ?? undefined">
                     {{ tag.description ?? '—' }}
                   </dd>
+                </div>
+                <div class="flex gap-2">
+                  <dt class="w-10 shrink-0 text-[var(--fg-dim)]">{{ $t('tagProfile.dimension') }}</dt>
+                  <dd class="min-w-0 flex-1 break-words">{{ dimensionName }}</dd>
                 </div>
                 <div class="flex gap-2">
                   <dt class="w-10 shrink-0 text-[var(--fg-dim)]">{{ $t('tagProfile.mounted') }}</dt>

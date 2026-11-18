@@ -17,6 +17,7 @@
 
 import {
   compareTagName,
+  dimensionNameTaken,
   DomainError,
   extensionOf,
   isPermutationOf,
@@ -29,6 +30,7 @@ import type {
   Collection,
   CollectionMember,
   Declaration,
+  Dimension,
   Group,
   GroupMember,
   Id,
@@ -50,6 +52,7 @@ import type {
   ItemWindow,
   ItemWindowQuery,
   NewCollection,
+  NewDimension,
   NewGroup,
   NewTag,
   NewWorkspace,
@@ -69,6 +72,7 @@ interface State {
   workspaces: Map<Id, Workspace>
   collections: Map<Id, Collection>
   groups: Map<Id, Group>
+  dimensions: Map<Id, Dimension>
   attachments: Map<string, ItemAttach>
   tagLinks: Map<string, TagLink>
   declarations: Map<string, Declaration>
@@ -88,6 +92,7 @@ function createEmptyState(): State {
     workspaces: new Map(),
     collections: new Map(),
     groups: new Map(),
+    dimensions: new Map(),
     attachments: new Map(),
     tagLinks: new Map(),
     declarations: new Map(),
@@ -108,6 +113,7 @@ function cloneState(s: State): State {
     workspaces: new Map(s.workspaces),
     collections: new Map(s.collections),
     groups: new Map(s.groups),
+    dimensions: new Map(s.dimensions),
     attachments: new Map(s.attachments),
     tagLinks: new Map(s.tagLinks),
     declarations: new Map(s.declarations),
@@ -184,6 +190,7 @@ export class MemoryStore implements Store {
       id: input.id,
       name,
       description: input.description ?? null,
+      dimensionId: null,
       createdAt: input.createdAt,
     }
     this.state.tags.set(tag.id, tag)
@@ -770,10 +777,72 @@ export class MemoryStore implements Store {
     return out
   }
 
+  // ---- 维度（tag 的属性轴） ----------------------------------------------
+
+  async createDimension(input: NewDimension): Promise<Dimension> {
+    if (this.state.dimensions.has(input.id)) throw conflict(`维度 id 重复：${input.id}`)
+    if (this.hasDimensionNamed(input.name)) throw conflict(`维度名已存在：${input.name}`)
+    const dim: Dimension = { id: input.id, name: input.name, order: input.order }
+    this.state.dimensions.set(dim.id, dim)
+    return dim
+  }
+
+  async renameDimension(id: Id, name: string): Promise<void> {
+    const old = this.state.dimensions.get(id)
+    if (!old) throw notFound('维度', id)
+    if (this.hasDimensionNamed(name, id)) throw conflict(`维度名已存在：${name}`)
+    this.state.dimensions.set(id, { ...old, name })
+  }
+
+  async deleteDimension(id: Id): Promise<void> {
+    if (!this.state.dimensions.delete(id)) throw notFound('维度', id)
+  }
+
+  async listDimensions(): Promise<Dimension[]> {
+    return [...this.state.dimensions.values()].sort(
+      (a, b) => a.order - b.order || compareTagName(a, b)
+    )
+  }
+
+  async reorderDimensions(orderedIds: Id[]): Promise<void> {
+    const current = [...this.state.dimensions.values()].map((d) => d.id)
+    if (!isPermutationOf(current, orderedIds)) throw invalid('重排必须恰好是当前维度集合的一个排列')
+    // 整组换新 Map：顶层调用保持单条赋值的原子性（组内多写在事务内本就整体生效）
+    const next = new Map(this.state.dimensions)
+    orderedIds.forEach((id, i) => {
+      const d = next.get(id)!
+      next.set(id, { ...d, order: i })
+    })
+    this.state.dimensions = next
+  }
+
+  async clearTagDimension(dimensionId: Id): Promise<void> {
+    for (const [id, tag] of this.state.tags) {
+      if (tag.dimensionId === dimensionId) {
+        this.state.tags.set(id, { ...tag, dimensionId: null })
+      }
+    }
+  }
+
+  async setTagDimension(tagId: Id, dimensionId: Id | null): Promise<void> {
+    const tag = this.state.tags.get(tagId)
+    if (!tag) throw notFound('标签', tagId)
+    if (dimensionId != null && !this.state.dimensions.has(dimensionId)) {
+      throw notFound('维度', dimensionId)
+    }
+    this.state.tags.set(tagId, { ...tag, dimensionId })
+  }
+
   // ---- 内部辅助 -----------------------------------------------------------
 
   private hasTagNamed(name: string): boolean {
     return tagNameTaken([...this.state.tags.values()], name)
+  }
+
+  /** 维度名占用判定（exceptId = 改名时排除自身）。 */
+  private hasDimensionNamed(name: string, exceptId?: Id): boolean {
+    const others = [...this.state.dimensions.values()].filter((d) => d.id !== exceptId)
+    return dimensionNameTaken(others, name)
   }
 
   private tagsOf(itemId: Id): Tag[] {

@@ -18,7 +18,7 @@
 每篇笔记的位置编码它的全部元数据：`{生命周期}/{类别}/yyyy-mm-dd-主题.md`
 
 - **生命周期**（顶层目录）即状态，笔记随状态在目录间移动：
-  - `proposed/` — 提案，未决或未落地；
+  - [proposed/](proposed) — 提案，未决或未落地；
   - [implemented/](implemented) — 已落地。文件随现实保持更新（限事实层面：路径、名称、结构），决策本身不改写；
   - [rejected/](rejected) — 已否决，Status 行带一句否决理由。仅当其理由还能防止一次有诱惑的错误时保留，否则整篇删除；
   - `archived/`（启用后）— 有历史决策价值但不再指导未来的 implemented 笔记，冻结不修改、不作现状权威。
@@ -51,7 +51,7 @@ Status: proposed
 
 正文骨架：
 
-- `proposed/`：`## Problem` → `## Proposal` → `## Alternatives considered` → `## Acceptance criteria` → `## Risks`
+- [proposed/](proposed)：`## Problem` → `## Proposal` → `## Alternatives considered` → `## Acceptance criteria` → `## Risks`
 - [implemented/](implemented)：`## Problem` → `## Decision`（现在时，写已发生的现实）→ `## Alternatives considered` → `## Consequences`（代价与所得）
 - [rejected/](rejected)：提案原样冻结，裁决只写在 Status 行
 

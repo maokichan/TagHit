@@ -14,21 +14,27 @@ import {
   appendCollectionMember,
   browseWorkspace,
   createCollection,
+  createDimension,
   createGroup,
   deleteCollectionCascade,
+  deleteDimensionCascade,
   deleteGroupCascade,
   deleteItemCascade,
   deleteTagCascade,
   deleteWorkspaceCascade,
+  listDimensions,
   mountWorkspaceRoot,
   unmountWorkspaceRoot,
   removeCollectionMember,
   removeGroupMember,
   renameCollection,
+  renameDimension,
   renameGroup,
   reorderCollectionMembers,
+  reorderDimensions,
   searchItems,
   searchTags,
+  setTagDimension,
   tagItem,
   tagItems,
   untagItem,
@@ -638,6 +644,115 @@ export async function runScenario(store: Store): Promise<void> {
     assert(false, '主页文档：随标签删除后应 NOT_FOUND')
   } catch (e) {
     assert(e instanceof DomainError && e.code === 'NOT_FOUND', '主页文档：级联后 NOT_FOUND 码值')
+  }
+
+  // ---- 维度（tag 的属性轴）：CRUD / 重排 / 一签一维度 / 删除清挂载 ----------
+  // 专属标签（seed 标签在级联段已有增删，不蹭）：dim-a 挂维度、dim-b 留未分类
+  await store.createTag({ id: 'tag-dima', name: '维度甲', createdAt: T0 })
+  await store.createTag({ id: 'tag-dimb', name: '维度乙', createdAt: T0 })
+  const dimTagA = 'tag-dima'
+  const dimTagB = 'tag-dimb'
+  const d1 = await createDimension(svc, '内容主题')
+  const d2 = await createDimension(svc, '风格')
+  const d3 = await createDimension(svc, '色彩')
+  assertEqual(d1.order, 0, '维度：创建 order 自增 0')
+  assertEqual(d2.order, 1, '维度：创建 order 自增 1')
+  assertEqual(d3.order, 2, '维度：创建 order 自增 2')
+  assertEqual(
+    (await listDimensions(svc)).map((d) => d.name),
+    ['内容主题', '风格', '色彩'],
+    '维度：列表按 order 升序'
+  )
+  try {
+    await createDimension(svc, '风格')
+    assert(false, '维度：同名 CONFLICT 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'CONFLICT', '维度：同名 CONFLICT 码值')
+  }
+  try {
+    await createDimension(svc, '  ')
+    assert(false, '维度：空白名 INVALID 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'INVALID', '维度：空白名 INVALID 码值')
+  }
+  try {
+    await renameDimension(svc, d2.id, '内容主题')
+    assert(false, '维度：改名撞已存在名 CONFLICT 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'CONFLICT', '维度：改名撞名 CONFLICT 码值')
+  }
+  await renameDimension(svc, d2.id, '风格基调')
+  assertEqual(
+    (await listDimensions(svc)).map((d) => d.name),
+    ['内容主题', '风格基调', '色彩'],
+    '维度：改名生效'
+  )
+
+  // 一签一维度赋值与回读（tag.dimensionId 真列；null = 未分类）
+  await setTagDimension(svc, dimTagA, d1.id)
+  await setTagDimension(svc, dimTagB, null)
+  const dimmed = await store.queryTags()
+  assertEqual(
+    dimmed.find((t) => t.id === dimTagA)?.dimensionId ?? null,
+    d1.id,
+    '维度：tag.dimensionId 回读（挂维度）'
+  )
+  assertEqual(
+    dimmed.find((t) => t.id === dimTagB)?.dimensionId ?? null,
+    null,
+    '维度：tag.dimensionId 回读（未分类）'
+  )
+  try {
+    await setTagDimension(svc, dimTagA, 'dim-ghost')
+    assert(false, '维度：赋值到不存在维度 NOT_FOUND 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'NOT_FOUND', '维度：赋值维度 NOT_FOUND 码值')
+  }
+  try {
+    await setTagDimension(svc, 'tag-ghost', d1.id)
+    assert(false, '维度：给不存在标签赋值 NOT_FOUND 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'NOT_FOUND', '维度：赋值标签 NOT_FOUND 码值')
+  }
+
+  // 重排：全序排列 + 排列守卫（同 collection.reorderMembers 先例）
+  await reorderDimensions(svc, [d3.id, d1.id, d2.id])
+  assertEqual(
+    (await listDimensions(svc)).map((d) => d.id),
+    [d3.id, d1.id, d2.id],
+    '维度：重排后按新 order'
+  )
+  try {
+    await reorderDimensions(svc, [d3.id, d1.id])
+    assert(false, '维度：重排非全排列 INVALID 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'INVALID', '维度：重排缺行 INVALID 码值')
+  }
+  try {
+    await reorderDimensions(svc, [d3.id, d1.id, 'dim-ghost'])
+    assert(false, '维度：重排含未知 id INVALID 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'INVALID', '维度：重排未知 id INVALID 码值')
+  }
+
+  // 删除级联：清挂载（标签归未分类），不连坐删标签
+  await deleteDimensionCascade(svc, d1.id)
+  assertEqual(
+    (await store.getTag(dimTagA))?.dimensionId ?? null,
+    null,
+    '维度：删除后标签归未分类'
+  )
+  assert((await store.getTag(dimTagA)) != null, '维度：删除不连坐删标签')
+  assertEqual(
+    (await listDimensions(svc)).map((d) => d.id),
+    [d3.id, d2.id],
+    '维度：删除后列表少一行'
+  )
+  try {
+    await deleteDimensionCascade(svc, d1.id)
+    assert(false, '维度：重复删除 NOT_FOUND 应抛')
+  } catch (e) {
+    assert(e instanceof DomainError && e.code === 'NOT_FOUND', '维度：重复删除 NOT_FOUND 码值')
   }
 
   console.log(`\nALL CHECKS PASSED（断言执行 ${executedAsserts} 个）`)

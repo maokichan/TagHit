@@ -91,7 +91,9 @@
     "save": "Save",
     "cancel": "Cancel",
     "editorHint": "Markdown; leaving body and links empty clears the profile",
-    "emptyPage": "No profile content yet — use Edit to write something."
+    "emptyPage": "No profile content yet — use Edit to write something.",
+    "dimension": "Dimension",
+    "uncategorized": "Uncategorized"
   },
   "layout": {
     "activity": {
@@ -479,7 +481,8 @@
       "empty": "No tags declared",
       "createAndDeclareTitle": "Create and declare to this workspace",
       "declareAvailable": "Available to declare"
-    }
+    },
+    "hookOutsideProvide": "useTagsPage must be used after TagsFullPage provides the page context"
   },
   "files": {
     "title": "Files",
@@ -581,7 +584,8 @@
         "modified": "Modified",
         "path": "Path",
         "added": "Date added"
-      }
+      },
+      "dimOther": "Other"
     }
   },
   "pluginsPanel": {
@@ -638,5 +642,35 @@
     "CONFLICT": "Conflicts with existing data",
     "INVALID": "Invalid input",
     "UNKNOWN": "Internal error"
+  },
+  "pool": {
+    "colDimension": "Dimension",
+    "dimFilterOn": "Clear dimension filter",
+    "dimFilteredBy": "Dimension: {name}"
+  },
+  "dimensions": {
+    "title": "Dimensions",
+    "newPlaceholder": "New dimension",
+    "newAria": "New dimension name",
+    "new": "Create dimension",
+    "loading": "Loading dimensions…",
+    "empty": "No dimensions yet — define an axis for your tags (author / style / genre…); detail pages and profiles follow it.",
+    "rename": "Rename",
+    "renameAria": "Rename dimension: {name}",
+    "deleteTitle": "Delete dimension",
+    "deleteAria": "Delete dimension: {name}",
+    "deleteConfirm": "Delete dimension \"{name}\"? Its {n} tags will become uncategorized (tags are kept).",
+    "moveUp": "Move up",
+    "moveUpAria": "Move dimension up: {name}",
+    "moveDown": "Move down",
+    "moveDownAria": "Move dimension down: {name}",
+    "filterHint": "Click: filter the pool to this dimension"
+  },
+  "selection": {
+    "assignDimension": "Assign dimension",
+    "assign": "Apply",
+    "dimensionNone": "Uncategorized",
+    "pickDimension": "Pick dimension (uncategorized = clear)",
+    "batchDimensionAria": "Assign dimension to selection"
   }
 }

@@ -84,6 +84,13 @@ const api: TaghitRendererApi = {
   listGroups: () => invoke('group.list'),
   listGroupMemberships: () => invoke('group.members'),
 
+  listDimensions: () => invoke('dimension.list'),
+  createDimension: (name) => invoke('dimension.create', name),
+  renameDimension: (input) => invoke('dimension.rename', input),
+  deleteDimension: (dimensionId) => invoke('dimension.delete', dimensionId),
+  reorderDimensions: (orderedIds) => invoke('dimension.reorder', orderedIds),
+  setTagDimension: (input) => invoke('tags.setDimension', input),
+
   windowControl: (action) => invoke('window.control', action),
   isWindowMaximized: () => invoke('window.isMaximized'),
 
