@@ -16,6 +16,9 @@
 | 挂载 | mounted | 标签主页事实条：挂载该标签的条目数 |
 | 声明 | declared | 标签主页事实条：声明该标签的工作区数 |
 | 组 | group | 标签组 |
+| 维度 | dimension | 标签的属性轴；呈现/管理分区轴，与组分家 |
+| 未分类 | uncategorized | 维度为空的兜底档；详情页归「其他」 |
+| 其他 | Other | 详情页标签区的兜底档标题 |
 | 经常一起出现 | Often together | 共现区块标题；hover 内名词用 co-occurrence |
 | 全页呈现 | full-page view | FeatureTabView 死路句 |
 | 外观 | appearance | 设置页分区 |
