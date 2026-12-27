@@ -26,7 +26,7 @@ function run(cmd, cmdArgs, opts = {}) {
   const r = spawnSync(cmd, cmdArgs, {
     stdio: opts.capture ? 'pipe' : 'inherit',
     encoding: 'utf8',
-    shell: process.platform === 'win32',
+    shell: cmd === 'npm' && process.platform === 'win32',
     ...opts,
   })
   if (r.status !== 0 && !opts.allowFail) {
