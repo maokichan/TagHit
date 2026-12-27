@@ -8,12 +8,13 @@ productName: TagHit
 electronVersion: 33.4.11
 directories:
   output: release
-  buildResources: build/resources
+  buildResources: assets
 files:
   - package.json
   - build/main.cjs
   - build/preload.cjs
   - renderer-dist/**/*
+  - assets/icon.png
   # 三件套：better-sqlite3（bundle 外部依赖，运行时 require，Electron ABI 随包）+ 原生绑定链
   - node_modules/better-sqlite3/**/*
   - node_modules/bindings/**/*

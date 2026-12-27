@@ -597,12 +597,14 @@ function registerHandlers(): void {
 }
 
 function createWindow(): void {
+  const iconPath = join(app.getAppPath(), 'assets', 'icon.png')
   const win = new BrowserWindow({
     width: 1280,
     height: 840,
     // 无边框：原生标题栏/默认菜单一并去除，控制键由渲染层自绘（window.control 窄桥，D17）
     frame: false,
     backgroundColor: '#0b0a09',
+    ...(existsSync(iconPath) ? { icon: iconPath } : {}),
     webPreferences: {
       preload: `${app.getAppPath()}/build/preload.cjs`,
       contextIsolation: true,

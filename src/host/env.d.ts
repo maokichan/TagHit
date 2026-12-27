@@ -9,6 +9,7 @@ declare module 'electron' {
     height?: number
     frame?: boolean
     backgroundColor?: string
+    icon?: string
     webPreferences?: {
       preload?: string
       contextIsolation?: boolean
