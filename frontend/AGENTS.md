@@ -23,7 +23,7 @@
 | [`docs/item-detail.md`](docs/item-detail.md) | 动条目详情（顺序窗口/翻页/兜底链/预览细节）之前 |
 | [`docs/browse.md`](docs/browse.md) | 动浏览视图（格式筛选/框选细节/浏览手感）之前 |
 
-## 验证链（渲染层改动过哪些门）
+## 验证链（渲染层改动过哪些门；统一集合见 [testing.md](../docs/testing.md)）
 
 ```bash
 npm --prefix frontend run typecheck:web      # vue-tsc；它漏报模板标签不闭合，模板防线是下一条

@@ -1,36 +1,20 @@
 # docs/ —— 项目级文档（agent 子树入口）
 
-> 本目录 = 三件套（ARCHITECTURE / GLOSSARY / STYLE）。**文档地图在根层入口文档 §四**（主线，
-> 不在此复读）；本文件托管**文档维护法**——写或改任何文档之前先读这里。
+> 本目录 = 三件套（ARCHITECTURE / GLOSSARY / STYLE）与维护规范。
+> 全局文档地图在全局入口文档 §四；**写或改任何文档之前，必读权威规范 [documentation.md](documentation.md)**。
 
-## 归属（什么事实住哪）
+## 归属与索引
 
-- 红线（不留轮次记录、不带历史叙事与日期；进度/待办/裁决各有唯一归属）在根 AGENTS §二.3，不在此复读。
-  本文件管**事实的住址映射**：架构与机制事实 → [ARCHITECTURE.md](ARCHITECTURE.md)，领域词 → [GLOSSARY.md](GLOSSARY.md)，
-  渲染层视觉 → [STYLE.md](STYLE.md)，组件行为规格 → **所属 feature 文档**（[frontend/docs/](../frontend/docs) 五篇、
-  `plugins/<dir>/`），装配与上手事实 → `README.md`。
-- **进度不设全局页**：状态随代码——改了代码就更新那篇能力文档，"项目到哪了"由各能力文档的
-  现状拼出；论证与放弃项进决策笔记（[.agents/notes/](../.agents/notes)），现行规范事实不进笔记。
-- 契约的**形状事实**（类型字段/方法签名/端点清单/实体形状）由代码事实生成器托管（`codefact` 块，
-  源码 AST 直抽、pre-commit 门控同步）：散文只写判定与意图，**不手抄形状**——形状与代码的脱钩
-  由机器拦，散文与判定的脱钩由人拦。
-- 两路读者：下一个 agent 要指针与事实，人要整体与关系——技术细节留代码与小节，不淹没正文。
+- 架构与机制事实 → [ARCHITECTURE.md](ARCHITECTURE.md) · 领域词表 → [GLOSSARY.md](GLOSSARY.md) · 渲染层视觉 → [STYLE.md](STYLE.md)
+- 文档维护权威规范（预算、引用、豁免、快照、门控命令语义）→ [documentation.md](documentation.md)
+- 测试流程与可见性规范 → [testing.md](testing.md)
+- 维护验收补证与守卫修复 → [maintenance-rework-delegation.md](maintenance-rework-delegation.md)（剩余范围与复验标准）
+- 文档退出机制补充 → [document-lifecycle-delegation.md](document-lifecycle-delegation.md)（独立任务；完成验收后退出日常入口）
+- 组件行为规格 → [frontend/docs/](../frontend/docs) 五篇、[mechanism.md](../plugins/mechanism.md) · 决策论证 → [.agents/notes/](../.agents/notes)
 
-## 结构（渐进式披露）
+## 核心纪律摘要（细则见 [documentation.md](documentation.md)）
 
-- 入口文档只放指针、红线与命令速查；细节按小节下沉。**新文档动笔前先到 [ops/scripts/docGuard.mjs](../ops/scripts/docGuard.mjs)
-  上限表登记级别**（入口族硬上限 80，其余默认 300）。
-- 事实增厚 = **增设专项小文档**（量走篇数，不走单篇行数），索引进其所属子树入口或本文件——
-  **根地图只承载主线，不随 feature 增行**。
-
-## 洗（超限或定期；目的 = 与事实同步、断叙事）
-
-- 超限 = 洗不是放宽：对照代码现状核对每一处描述，删形容词与推演过程，只留判定、事实、接口形状；
-  被取代的口径直接退役进 git 历史，不堆旧版注记。代码可证伪「是否已实现」，不可证伪「是否应然」——
-  开发者定案的语义是文档权威，代码只更新其实现状态。
-- **slop 清单**（洗时逐项排查）：重复规则（搜特征句留一处）· 层外历史 · 实现状态注记
-  （"已实现！/future:"——状态归代码与所属能力文档）· 手抄目录/清单（源或生成器权威时）·
-  推理过程转写 · 比喻性生造词 · 段落墙 · 强调通胀。
-- 修代码必对表：接口形状 → [ARCHITECTURE.md](ARCHITECTURE.md)，命名 → [GLOSSARY.md](GLOSSARY.md)，视觉 → [STYLE.md](STYLE.md)，
-  组件行为 → 所属 feature 文档，裁决论证 → [.agents/notes/](../.agents/notes)（写前先查旧笔记）；
-  文档与代码不一致要主动报给开发者。
+- **单点权威与按需披露**：入口只放指针、红线与速查，细节下沉专项小文档；**进度不设全局页**，状态随代码与能力文档走，待办只记唯一待办清单。
+- **代码事实托管**：契约形状事实（字段/签名/端点/实体）由 `codefact` 从源码 AST 生成，散文只写判定与意图，不手抄形状。
+- **入口与普通文档预算**：入口类硬上限 80 行（新增入口先在 [docGuard.mjs](../ops/scripts/docGuard.mjs) 登记），普通文档默认 300 行（无需登记）；单行可见文本上限 200 字符。
+- **洗文与 slop 清单**（超限或定期对照源码核对）：删去重复规则、层外历史、实现状态注记（"已实现！/future:"）、手抄清单、推理转写、比喻生造词、段落墙与强调通胀；被取代口径直接退役进 git 历史，文档与代码不一致须核实并报告。

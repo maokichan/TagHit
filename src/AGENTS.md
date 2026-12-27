@@ -9,10 +9,10 @@
 ## 验证
 
 ```bash
-node frontend/node_modules/typescript/bin/tsc -p tsconfig.<domain|ports|adapters|application|host>.json  # 分层类型检查
-npm run calibrate                        # 八份校准（memory+sqlite 双跑；场景形状见 scripts/AGENTS.md）
-node scripts/plugins-selfcheck.ts        # 宿主纯模块直验（不进 CI 链；插件安装位全链）
-node scripts/diagnostics-selfcheck.ts    # 诊断快照直验
+node ops/scripts/typecheck.mjs backend      # 后端五层类型检查（或单跑 tsc -p tsconfig.<层>.json）
+npm run calibrate                          # 八份校准全集（memory+sqlite，详见 docs/testing.md）
+node ops/scripts/testRun.mjs selfcheck-plugins      # 插件安装位纯模块直验（已纳入 quick/ci）
+node ops/scripts/testRun.mjs selfcheck-diagnostics  # 诊断快照纯模块直验（已纳入 quick/ci）
 ```
 
 ## 增量红线与环境事实

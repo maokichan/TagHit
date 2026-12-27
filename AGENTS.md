@@ -19,23 +19,23 @@ Electron 宿主只做装配与安全边界），正朝**插件生态**演进。
    组件行为入 [frontend/docs/](frontend/docs)，插件入 `plugins/`），改了代码就同步那篇文档；
    **待办只记 TODO.md**（完成即删条目）；**影响项目的决定写决策笔记**（[.agents/notes/](.agents/notes)，
    三态生命周期，写前先查旧笔记；现行规范事实住能力文档，论证与放弃项进笔记）；
-   表与状态文件只记事实；文档不写可推断的内部标识符与文件清单。
+   表与状态文件只记事实；文档不写可推断的内部标识符与文件清单；**文档纪律须自足**——规则见 [docs/documentation.md](docs/documentation.md) 与子树入口。
 4. **界面文案纪律**：交互自身可理解的不加说明文字；说明性文案取最少必要；说明进 hover，死路才给最短行动句。
 5. **不预建模**：`TODO.md` 远期区的 parked 项不进代码；待办细化进 TODO.md。
 6. **提交前**：所改层 `tsc -p tsconfig.<层>.json` 通过；动契约/适配器跑**八份校准**；动契约面跑
    check:templates（vue-tsc 漏报标签不闭合）；动过 [frontend/src/renderer/src/styles/globals.css](frontend/src/renderer/src/styles/globals.css)
-   必跑 check:build；语义变更即同步所属文档。**文档门控链**（pre-commit 三守卫，ops/）提交时自动跑，
+   必跑 check:build；语义变更即同步所属文档。**门控链**（pre-commit 四项文档守卫 + 相关检查，ops/）提交时自动跑，
    拦截按报错自带修法处理。
 7. **git**：本地提交积极做；**版本号只在开发者明示时升（AI 不得自升）**，升版本必打 tag；非版本类 tag 打前确认；**push（含 tag）由真人执行**。
 
 ## 三、命令（跨域速查；域内命令的唯一描述在各子树入口）
 
 ```bash
-npm run ci                 # 全链 CI 门：五层 typecheck + 八份校准 + 渲染层全链 + doctor（pre-push 同链）
+npm run ci                 # 全量 CI 集合（pre-push 同链；含自检与治理自测，不含 doctor）
+npm run test:related       # 变更相关检查（test:quick 为手动集合；单项 testRun.mjs <id>）
+npm run calibrate          # 八份校准全集（memory+sqlite，规则与集合见 docs/testing.md）
 npm run dev                # 真机：bundle:host → vite dev → Electron（开发库 build/taghit-dev.db）
-npm run calibrate          # 八份校准（memory+sqlite 双跑，场景形状见 scripts/AGENTS.md）
 npm run pack               # 便携 zip 装配（产物 release/，gitignore；版本归口根 package.json）
-node ops/scripts/docIndex.mjs check && node ops/scripts/codefact.mjs check     # 治理守卫体检 + 代码事实同步（--report/gen 子命令见 ops/AGENTS.md；pre-commit 自动跑）
 ```
 
 ## 四、文档地图（渐进披露，按需读）
@@ -44,11 +44,11 @@ node ops/scripts/docIndex.mjs check && node ops/scripts/codefact.mjs check     #
 |---|---|
 | 本文件 | 每次会话开始（红线 + 地图） |
 | [`frontend/AGENTS.md`](frontend/AGENTS.md) · [`src/AGENTS.md`](src/AGENTS.md) · [`scripts/AGENTS.md`](scripts/AGENTS.md) | 进入对应子系统工作之前（子树入口：域地图 + 增量红线 + 域内事实文档索引） |
-| [`docs/AGENTS.md`](docs/AGENTS.md) | 写或改任何文档之前（维护法：事实住址、结构规则、洗与 slop 清单） |
+| [`docs/AGENTS.md`](docs/AGENTS.md) · [`docs/documentation.md`](docs/documentation.md) | 写或改任何文档之前（文档维护规范、预算、引用、豁免与门控验收） |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 动架构、贡献点、渲染层词汇、字节闸门 |
 | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | 命名、新概念入册 |
 | [`.agents/notes/README.md`](.agents/notes/README.md) | 写决策笔记之前（机制、生命周期、supersession 检查） |
-| [`docs/STYLE.md`](docs/STYLE.md) | 渲染层动任何样式之前 |
+| [`docs/STYLE.md`](docs/STYLE.md) · [`docs/testing.md`](docs/testing.md) | 渲染层动样式之前 · 运行、新增或维护测试之前 |
 | [`TODO.md`](TODO.md) | 排活（唯一待办清单） |
 | [`plugins/AGENTS.md`](plugins/AGENTS.md) | 写或改任何插件之前（插件上下文唯一入口） |
 | `plugins/<dir>/TODO.md` | 该插件的自持待办（如 [`plugins/audio-cover-player/`](plugins/audio-cover-player/)） |

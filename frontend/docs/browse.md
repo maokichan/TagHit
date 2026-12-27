@@ -21,12 +21,15 @@
 
 ## 无标签筛选（untagged 块）
 
-- 语义即 `withoutAnyTag`（排除语法见 [docs/tags.md](tags.md)「检索语法」）；呈现与格式筛选同款
-  （只列真实存在者、归零保持可见）。
+- 语义为 `withoutTags = true`：仅保留没有任何标签的条目；`withoutAnyTag` 则排除带有指定标签的条目，
+  两者可与其他筛选组合（排除语法见 [docs/tags.md](tags.md)「检索语法」）。
+- [无标签区块](../src/renderer/src/features/display/untagged/UntaggedFeature.vue) 始终提供全部／仅无标签切换，不做类别计数或按命中量隐藏。
 
 ## 浏览手感
 
 - **返回工作区保滚动位置与分页深度**；**Ctrl+Tab 循环切换标签页**。
+- 关键词变化防抖 250ms；标签、格式、目录范围与排序变化即时重查。重建内容相同的标签列表不触发重查。
+- 浏览查询与详情页顺序上下文共用同一份筛选转换；分页参数仅加入浏览查询。
 - 网格/瀑布流一律优先派生小图（ARCHITECTURE 缩略图条）；瀑布流比例只取实测值并钳制。
 
 ## 框选（marquee）行为细节

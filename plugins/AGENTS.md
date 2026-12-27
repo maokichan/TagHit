@@ -26,7 +26,7 @@ apiVersion/settings/surfaces/mounts，source 由装载方打 contributed）+ 入
 
 1. **能力边界**：三方代码只经**契约模块**（`@renderer/features/contribution`，type-only 引用其导出类型是唯一例外）+ **HostApi** 取数与注册，不 import 渲染层内部模块。
 2. **内容集中一页自组织**：插件提供一个页面（内部自由分区），槽的多页面是工作台 tab 栈的事——**不得自造第二套页签**（首插件教训）。
-3. **不能悄悄接管**：能力对用户可见（插件面板卡片只留名称 + 启停开关；贡献面明细在**插件详情页**，点卡片进入），默认启用可停——停用 = 调激活清理函数 + 壳按 owner **清扫其命令**（贡献摘除，内置预览兜底），启用态持久化 config。
+3. **不能悄悄接管**：能力对用户可见（插件面板卡片只留名称 + 启停开关；贡献面明细在**插件详情页**，点卡片进入），默认启用可停——停用 = 调激活清理函数 + 壳按 owner **清扫其全部贡献**（`previews` 与 `commands` 摘除，内置预览兜底），启用态持久化 config。
 4. **产物归属判据**：数据层产物跟宿主能力走（能力是原生的，产物就是原生的）；呈现层产物跟插件走（插件卸载即消失）。
 5. **样式**：走壳 token（`var(--*)`，与主题同语）；`.error-note` 等壳类可用（同一文档、同一 Vue 实例）；插件**不受壳机检**（check:style/check:templates 不扫 plugins/），但**入类型检查**（tsconfig.web include）与**产物构建**（check:build）——提交前这两样必须过。
 6. **设置声明制**：可配置项只在 manifest `settings` 声明（SettingSchema），**插件永不自绘设置 UI**——宿主按样式规范渲染（插件详情页），值落 config 仓 `featureId:key`，插件经 HostApi config **只读**。

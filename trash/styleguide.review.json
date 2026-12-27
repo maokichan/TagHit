@@ -1,0 +1,7 @@
+{
+  "id": "styleguide",
+  "sha256": "14fddaf85a9848775328d2621a82e27980af4d5622b4d0cc7b77b18bd91d7cdc",
+  "files": 5,
+  "format": "normalized-text+binary-v1",
+  "note": "基线核对：check:style 与 check:build 通过，样式样张与 STYLE.md 一致"
+}
