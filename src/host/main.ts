@@ -496,8 +496,35 @@ function registerHandlers(): void {
   )
 
   // ---- 扫描（真实文件系统在此注入，渲染层拿不到 fs） ----
+  const activeScans = new Map<Id, AbortController>()
   ipcMain.handle('scan.run', (_event, workspaceId: Id, options?: ScanOptions) =>
-    envelope(scanWorkspace(services, nodeFs, workspaceId, options))
+    envelope(
+      (async () => {
+        if (activeScans.has(workspaceId)) {
+          throw new DomainError('INVALID', '当前工作区正在扫描中')
+        }
+        const controller = new AbortController()
+        activeScans.set(workspaceId, controller)
+        try {
+          return await scanWorkspace(services, nodeFs, workspaceId, {
+            ...options,
+            signal: controller.signal,
+          })
+        } finally {
+          activeScans.delete(workspaceId)
+        }
+      })()
+    )
+  )
+  ipcMain.handle('scan.cancel', (_event, workspaceId: Id) =>
+    envelope(
+      Promise.resolve((() => {
+        const ctrl = activeScans.get(workspaceId)
+        if (!ctrl) return { cancelled: false }
+        ctrl.abort()
+        return { cancelled: true }
+      })())
+    )
   )
 
   // ---- 路径节点（来源根树）----

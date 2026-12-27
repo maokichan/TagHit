@@ -237,6 +237,7 @@ export interface IpcContracts {
 
   // ---- 扫描 scan：宿主注入真实文件系统 -------------------------------------
   'scan.run': { args: [workspaceId: Id, options?: ScanOptions]; result: ScanSummary }
+  'scan.cancel': { args: [workspaceId: Id]; result: { cancelled: boolean } }
 
   // ---- 作品 collection：有序成员 + 锚条目 ----------------------------------
   'collection.create': { args: [name: string]; result: Collection }
@@ -368,6 +369,7 @@ export interface TaghitRendererApi {
   }): Promise<IpcResult<'workspace.cleanupDetached'>>
 
   runScan(workspaceId: Id, options?: ScanOptions): Promise<IpcResult<'scan.run'>>
+  cancelScan(workspaceId: Id): Promise<IpcResult<'scan.cancel'>>
 
   createCollection(name: string): Promise<IpcResult<'collection.create'>>
   renameCollection(input: { collectionId: Id; name: string }): Promise<IpcResult<'collection.rename'>>

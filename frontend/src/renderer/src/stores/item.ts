@@ -31,6 +31,8 @@ export const useItemStore = defineStore('item', () => {
   const items = ref<ItemView[]>([])
   const loading = ref(false)
   const scanning = ref(false)
+  const scanningWorkspaceId = ref<Id | null>(null)
+  const cancelling = ref(false)
   const scanError = ref<string | null>(null)
   const lastScanResult = ref<ScanSummary | null>(null)
   /** 浏览查询失败的原因（load/loadMore/refreshInPlace 共用；呈现面 = WorkspaceTab 的 error-note）。 */
@@ -193,6 +195,8 @@ export const useItemStore = defineStore('item', () => {
 
   async function scan(workspaceId: Id): Promise<void> {
     scanning.value = true
+    scanningWorkspaceId.value = workspaceId
+    cancelling.value = false
     scanError.value = null
     try {
       lastScanResult.value = await api.workspaces.scan(workspaceId)
@@ -204,6 +208,20 @@ export const useItemStore = defineStore('item', () => {
       showToast(scanError.value, 'error')
     } finally {
       scanning.value = false
+      cancelling.value = false
+      scanningWorkspaceId.value = null
+    }
+  }
+
+  async function cancelScan(): Promise<void> {
+    const ws = scanningWorkspaceId.value
+    if (!scanning.value || ws == null || cancelling.value) return
+    cancelling.value = true
+    try {
+      await api.workspaces.cancelScan(ws)
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : String(e), 'error')
+      cancelling.value = false
     }
   }
 
@@ -428,6 +446,7 @@ export const useItemStore = defineStore('item', () => {
     items,
     loading,
     scanning,
+    cancelling,
     scanError,
     loadError,
     lastScanResult,
@@ -446,6 +465,7 @@ export const useItemStore = defineStore('item', () => {
     loadMore,
     refreshInPlace,
     scan,
+    cancelScan,
     select,
     applySelection,
     setSelection,

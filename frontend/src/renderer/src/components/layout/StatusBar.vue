@@ -35,9 +35,18 @@ function batch(mode: 'add' | 'remove'): void {
 }
 
 const statusText = computed(() => {
-  if (itemStore.scanning) return t('layout.status.scanning')
+  if (itemStore.scanning) {
+    return itemStore.cancelling ? t('layout.status.cancelling') : t('layout.status.scanning')
+  }
   if (itemStore.lastScanResult) {
     const r = itemStore.lastScanResult
+    if (r.cancelled) {
+      return t('layout.status.scanCancelled', {
+        created: r.itemsCreated,
+        updated: r.itemsUpdated,
+        relocated: r.itemsRelocated,
+      })
+    }
     const unreadable =
       (r.dirsUnreadable > 0 ? t('layout.status.dirsUnreadable', { n: r.dirsUnreadable }) : '') +
       (r.filesUnreadable > 0 ? t('layout.status.filesUnreadable', { n: r.filesUnreadable }) : '')
@@ -72,9 +81,17 @@ const statusText = computed(() => {
       </button>
     </template>
 
-    <!-- 扫描状态：占满剩余空间， hover 可见全文 -->
+    <!-- 扫描状态：占满剩余空间， hover 可见全文；扫描中提供急停按钮 -->
     <span v-if="statusText" class="flex-1 truncate min-w-0" :title="statusText">{{ statusText }}</span>
     <span v-else class="flex-1" />
+    <button
+      v-if="itemStore.scanning"
+      class="btn px-1.5 py-0.5 text-[11px] shrink-0"
+      :disabled="itemStore.cancelling"
+      @click="itemStore.cancelScan()"
+    >
+      {{ itemStore.cancelling ? $t('layout.status.cancelling') : $t('layout.status.stopScan') }}
+    </button>
 
     <!-- 视图计数：总数不受排序/分页影响 -->
     <span

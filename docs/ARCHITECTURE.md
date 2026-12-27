@@ -281,6 +281,7 @@ src/host/   主进程装配：SQLite 存储 + 真时钟/UUID + 逐端点注册�
   - `'workspace.rootManagement'` ← ([workspaceId: Id]) → `RootManagementView`
   - `'workspace.cleanupDetached'` ← (?) → `{ deleted: number }`
   - `'scan.run'` ← ([workspaceId: Id, options?: ScanOptions]) → `ScanSummary`
+  - `'scan.cancel'` ← ([workspaceId: Id]) → `{ cancelled: boolean }`
   - `'collection.create'` ← ([name: string]) → `Collection`
   - `'collection.rename'` ← ([{ collectionId: Id; name: string }]) → `null`
   - `'collection.appendMember'` ← ([{ collectionId: Id; itemId: Id }]) → `null`

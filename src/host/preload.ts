@@ -70,6 +70,7 @@ const api: TaghitRendererApi = {
   deleteWorkspace: (workspaceId) => invoke('workspace.delete', workspaceId),
 
   runScan: (workspaceId, options) => invoke('scan.run', workspaceId, options),
+  cancelScan: (workspaceId) => invoke('scan.cancel', workspaceId),
 
   createCollection: (name) => invoke('collection.create', name),
   renameCollection: (input) => invoke('collection.rename', input),

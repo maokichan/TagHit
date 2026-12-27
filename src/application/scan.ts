@@ -35,9 +35,16 @@ import { deleteItemIn } from './cascade.ts'
 
 export type MissingPolicy = 'keep' | 'discard'
 
+/** 最小取消信号接口（AbortSignal 结构子类型，零 DOM 依赖）。 */
+export interface ScanCancelSignal {
+  readonly aborted: boolean
+}
+
 export interface ScanOptions {
   /** 文件/目录消失时的处理；缺省 keep（标记 missing）。 */
   missing?: MissingPolicy
+  /** 取消信号：触发后停止继续遍历/采集并跳过消失判定，已提交批次保留。 */
+  signal?: ScanCancelSignal
 }
 
 export interface ScanSummary {
@@ -50,6 +57,8 @@ export interface ScanSummary {
   itemsUpdated: number
   itemsMissing: number
   itemsDiscarded: number
+  /** 用户主动取消时置为 true（已提交批次保留，未扫完的目录不作消失判定）。 */
+  cancelled?: boolean
   /**
    * 消失判定时读不到（stat → unreadable）而退出判定的条目数：
    * 读不到 ≠ 已消失（D24），这些条目不改状态、不删除，留给下次扫描。
@@ -110,6 +119,7 @@ async function takeClaimable(
 }
 
 const SCAN_IO_CONCURRENCY = 12
+const SCAN_COMMIT_BATCH = 200
 
 /** 按受控并发度执行异步映射，输出与输入严格保序。 */
 async function mapConcurrent<T, R>(
@@ -224,136 +234,181 @@ export async function scanWorkspace(
     unreadableDirs.some((dir) => isUnderDir(dir, path))
   const now = svc.clock.now()
 
+  const signal = options.signal
+  const isAborted = (): boolean => signal?.aborted === true
+
   const ensureDir = async (db: Store, dir: string): Promise<void> => {
-    if (!nodesBefore.has(dir)) summary.nodesCreated++
+    if (!nodesBefore.has(dir)) {
+      summary.nodesCreated++
+      nodesBefore.set(dir, 'included')
+    }
     await db.ensurePathNode(workspaceId, dir)
   }
 
-  await svc.store.transaction(async (db) => {
-    for (const root of roots) {
-      await ensureDir(db, root)
-      visitedDirs.add(root)
-
-      const dirs: string[] = []
-      const files: string[] = []
-      for await (const entry of fs.walk(root)) {
-        if (entry.kind === 'dir') dirs.push(entry.path)
-        else if (entry.kind === 'error') {
-          // 不可读子树：跳过并在摘要里报数（不影响其余部分，也不参与消失判定）
-          unreadableDirs.push(entry.path)
-          summary.dirsUnreadable++
-          console.warn(`[scan] 目录不可读，已跳过其子树：${entry.path}（${entry.message ?? '未知原因'}）`)
-        } else files.push(entry.path)
-      }
-
-      // 阶段一：路径遍历 → 确保目录节点（不覆盖既有状态）
-      for (const dir of dirs) {
-        await ensureDir(db, dir)
-        visitedDirs.add(dir)
-      }
-
-      // 阶段二：并发采集文件事实后按原序 upsert file 条目（避免串行 IO 闲置多核与磁盘）
-      const fileFacts = await mapConcurrent(files, SCAN_IO_CONCURRENCY, (path) => readFileFacts(fs, path))
-      for (let i = 0; i < files.length; i++) {
-        const path = files[i]!
-        const facts = fileFacts[i]!
-        if (facts.kind === 'gone') continue // 遍历与采集之间消失：交给下面的消失判定按策略处理
-        if (facts.kind === 'unreadable') {
-          // 单点故障不得让整次扫描失败（D24 同规则）
-          unreadableFiles.add(path)
-          summary.filesUnreadable++
-          console.warn(`[scan] 文件不可读，本次跳过：${path}（${facts.message}）`)
-          continue
-        }
-        const { hash, size, modifiedAt, fileCreatedAt, mediaCreatedAt, width, height } = facts
-        const existing = itemByUri.get(path)
-        if (!existing) {
-          // 认领（移动语义）：新路径与某条目同内容、且其旧路径确已不在磁盘 →
-          // 原条目改写路径并恢复 active（id 不变，标签/作品成员随行）
-          const claimable = await takeClaimable(candidatesByHash.get(hash), claimedIds, fs)
-          if (claimable != null) {
-            claimedIds.add(claimable.id)
-            await db.updateItem(claimable.id, {
-              title: basename(path),
-              sourceUri: path,
-              status: 'active',
-              contentHash: hash,
-              size,
-              fileModifiedAt: modifiedAt,
-              fileCreatedAt,
-              mediaCreatedAt,
-              width,
-              height,
-            })
-            summary.itemsRelocated++
-          } else {
-            const item: FileItem = {
-              kind: 'file',
-              id: svc.idGen.newId(),
-              title: basename(path),
-              sourceUri: path,
-              contentHash: hash,
-              size,
-              fileModifiedAt: modifiedAt,
-              fileCreatedAt,
-              mediaCreatedAt,
-              status: 'active',
-              createdAt: now,
-              width,
-              height,
-            }
-            await db.createItem(item)
-            summary.itemsCreated++
-          }
-        } else {
-          const changed =
-            existing.status !== 'active' ||
-            existing.contentHash !== hash ||
-            existing.size !== size ||
-            existing.fileModifiedAt !== modifiedAt ||
-            (existing.fileCreatedAt ?? null) !== fileCreatedAt ||
-            (existing.mediaCreatedAt ?? null) !== mediaCreatedAt ||
-            (existing.width ?? null) !== width ||
-            (existing.height ?? null) !== height
-          if (changed) {
-            await db.updateItem(existing.id, {
-              status: 'active',
-              contentHash: hash,
-              size,
-              fileModifiedAt: modifiedAt,
-              fileCreatedAt,
-              mediaCreatedAt,
-              width,
-              height,
-            })
-            summary.itemsUpdated++
-          }
-        }
-      }
+  for (const root of roots) {
+    if (isAborted()) {
+      summary.cancelled = true
+      return summary
     }
 
-    // 消失目录 → 删节点行（仅限本次各来源根下、未再访问、且**不在不可读子树内**的节点）。
-    // 用户排除过的节点行保留（D27）：排除意图是用户资产，目录重现时排除仍然生效——
-    // 否则一次移动/卸载就会把用户逐个排掉的目录全部"还原"。
+    const dirs: string[] = [root]
+    const files: string[] = []
+    for await (const entry of fs.walk(root)) {
+      if (isAborted()) {
+        summary.cancelled = true
+        return summary
+      }
+      if (entry.kind === 'dir') dirs.push(entry.path)
+      else if (entry.kind === 'error') {
+        // 不可读子树：跳过并在摘要里报数（不影响其余部分，也不参与消失判定）
+        unreadableDirs.push(entry.path)
+        summary.dirsUnreadable++
+        console.warn(`[scan] 目录不可读，已跳过其子树：${entry.path}（${entry.message ?? '未知原因'}）`)
+      } else files.push(entry.path)
+    }
+
+    // 阶段一：目录节点分批落库（短写事务，不长期锁死并发读写）
+    for (let start = 0; start < dirs.length; start += SCAN_COMMIT_BATCH) {
+      if (isAborted()) {
+        summary.cancelled = true
+        return summary
+      }
+      const dirBatch = dirs.slice(start, start + SCAN_COMMIT_BATCH)
+      await svc.store.transaction(async (db) => {
+        for (const dir of dirBatch) {
+          await ensureDir(db, dir)
+          visitedDirs.add(dir)
+        }
+      })
+    }
+
+    // 阶段二：每批并发采集文件事实（事务外 IO），完成后开短写事务落库提交
+    for (let start = 0; start < files.length; start += SCAN_COMMIT_BATCH) {
+      if (isAborted()) {
+        summary.cancelled = true
+        return summary
+      }
+      const batchFiles = files.slice(start, start + SCAN_COMMIT_BATCH)
+      const fileFacts = await mapConcurrent(batchFiles, SCAN_IO_CONCURRENCY, (path) =>
+        isAborted() ? Promise.resolve<FileFacts>({ kind: 'gone' }) : readFileFacts(fs, path)
+      )
+      if (isAborted()) {
+        summary.cancelled = true
+        return summary
+      }
+
+      // 认领判定（fs.stat）在事务外完成，避免短写事务内再做同步/异步盘查
+      const claimMatches = new Array<FileItem | null>(batchFiles.length).fill(null)
+      for (let i = 0; i < batchFiles.length; i++) {
+        const path = batchFiles[i]!
+        const facts = fileFacts[i]!
+        if (facts.kind !== 'ok') continue
+        if (!itemByUri.has(path)) {
+          claimMatches[i] = await takeClaimable(candidatesByHash.get(facts.hash), claimedIds, fs)
+          if (claimMatches[i] != null) claimedIds.add(claimMatches[i]!.id)
+        }
+      }
+
+      await svc.store.transaction(async (db) => {
+        for (let i = 0; i < batchFiles.length; i++) {
+          const path = batchFiles[i]!
+          const facts = fileFacts[i]!
+          if (facts.kind === 'gone') continue
+          if (facts.kind === 'unreadable') {
+            unreadableFiles.add(path)
+            summary.filesUnreadable++
+            console.warn(`[scan] 文件不可读，本次跳过：${path}（${facts.message}）`)
+            continue
+          }
+          const { hash, size, modifiedAt, fileCreatedAt, mediaCreatedAt, width, height } = facts
+          const existing = itemByUri.get(path)
+          if (!existing) {
+            const claimable = claimMatches[i]
+            if (claimable != null) {
+              await db.updateItem(claimable.id, {
+                title: basename(path),
+                sourceUri: path,
+                status: 'active',
+                contentHash: hash,
+                size,
+                fileModifiedAt: modifiedAt,
+                fileCreatedAt,
+                mediaCreatedAt,
+                width,
+                height,
+              })
+              summary.itemsRelocated++
+            } else {
+              const item: FileItem = {
+                kind: 'file',
+                id: svc.idGen.newId(),
+                title: basename(path),
+                sourceUri: path,
+                contentHash: hash,
+                size,
+                fileModifiedAt: modifiedAt,
+                fileCreatedAt,
+                mediaCreatedAt,
+                status: 'active',
+                createdAt: now,
+                width,
+                height,
+              }
+              await db.createItem(item)
+              summary.itemsCreated++
+            }
+          } else {
+            const changed =
+              existing.status !== 'active' ||
+              existing.contentHash !== hash ||
+              existing.size !== size ||
+              existing.fileModifiedAt !== modifiedAt ||
+              (existing.fileCreatedAt ?? null) !== fileCreatedAt ||
+              (existing.mediaCreatedAt ?? null) !== mediaCreatedAt ||
+              (existing.width ?? null) !== width ||
+              (existing.height ?? null) !== height
+            if (changed) {
+              await db.updateItem(existing.id, {
+                status: 'active',
+                contentHash: hash,
+                size,
+                fileModifiedAt: modifiedAt,
+                fileCreatedAt,
+                mediaCreatedAt,
+                width,
+                height,
+              })
+              summary.itemsUpdated++
+            }
+          }
+        }
+      })
+    }
+  }
+
+  if (isAborted()) {
+    summary.cancelled = true
+    return summary
+  }
+
+  // 阶段三：全量正常扫完后，才执行消失目录与消失条目判定（中途取消绝不误判未扫目录）
+  const missingCandidates: Array<[string, FileItem]> = []
+  for (const [uri, item] of itemByUri) {
+    if (claimedIds.has(item.id)) continue
+    if (underUnreadable(uri) || unreadableFiles.has(uri)) continue
+    missingCandidates.push([uri, item])
+  }
+  const missingStats = await mapConcurrent(missingCandidates, SCAN_IO_CONCURRENCY, ([uri]) => fs.stat(uri))
+
+  await svc.store.transaction(async (db) => {
     for (const [dir, state] of nodesBefore) {
       const underRoot = roots.some((root) => isUnderDir(root, dir))
       if (!underRoot || visitedDirs.has(dir) || underUnreadable(dir)) continue
-      if (state === 'excluded') continue // 保留：只清扫描派生的 included 行
+      if (state === 'excluded') continue
       await db.deletePathNode(workspaceId, dir)
       summary.nodesRemoved++
     }
 
-    // 消失文件 → 按策略处理（本次已被认领的条目跳过：其路径已改写为新位置；
-    // 不可读子树/文件内的条目不判定——读不到 ≠ 已消失，宁可留着让下次扫描再说）
-    // 判定时刻的 stat 也走三态（D24 收口）：absent 才算消失；unreadable（walk 之后
-    // 才变不可读——网络盘抖动/杀软锁定）退出判定，绝不误标 missing、更不误删。
-    const missingCandidates: Array<[string, FileItem]> = []
-    for (const [uri, item] of itemByUri) {
-      if (claimedIds.has(item.id)) continue
-      if (underUnreadable(uri) || unreadableFiles.has(uri)) continue
-      missingCandidates.push([uri, item])
-    }
-    const missingStats = await mapConcurrent(missingCandidates, SCAN_IO_CONCURRENCY, ([uri]) => fs.stat(uri))
     for (let i = 0; i < missingCandidates.length; i++) {
       const [uri, item] = missingCandidates[i]!
       const stat = missingStats[i]!

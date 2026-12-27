@@ -282,6 +282,9 @@ export const api = {
     },
     async scan(workspaceId: Id, options?: ScanOptions): Promise<ScanSummary> {
       return unwrap(await bridge().runScan(workspaceId, options))
+    },
+    async cancelScan(workspaceId: Id): Promise<{ cancelled: boolean }> {
+      return unwrap(await bridge().cancelScan(workspaceId))
     }
   },
   window: {
