@@ -523,6 +523,8 @@
   "preview": {
     "audioCannotPlay": "Audio cannot play inline",
     "videoCannotPlay": "Video cannot play inline",
+    "videoCodecUnsupported": "Video codec is unsupported by the built-in player (common with HEVC/H.265 or MKV)",
+    "openWithSystemPlayer": "Open with system player",
     "text": {
       "loading": "Reading…",
       "truncated": "File exceeds 2 MiB; showing only the beginning",

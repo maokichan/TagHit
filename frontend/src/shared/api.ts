@@ -220,6 +220,9 @@ export const api = {
     /** 音频元数据与内嵌封面（宿主原生媒体能力）：非音频/解析失败 → null；封面已走缩略图通道回写；歌词 = .lrc 伴生优先、内嵌次之（D43）。 */
     async readAudioMeta(itemId: Id): Promise<{ tags: { title: string | null; artist: string | null; album: string | null }; previewUri: string | null; lyrics: string | null } | null> {
       return unwrap(await bridge().readAudioMeta(itemId))
+    },
+    async openExternal(itemId: Id): Promise<void> {
+      unwrap(await bridge().openItemExternal(itemId))
     }
   },
   thumbnails: {
@@ -231,6 +234,9 @@ export const api = {
       height?: number | null
     }): Promise<{ previewUri: string }> {
       return unwrap(await bridge().saveThumbnail(input))
+    },
+    async extractVideo(itemId: Id): Promise<{ previewUri: string } | null> {
+      return unwrap(await bridge().extractVideoThumbnail(itemId))
     }
   },
   workspaces: {

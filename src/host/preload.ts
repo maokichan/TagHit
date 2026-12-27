@@ -36,8 +36,10 @@ const api: TaghitRendererApi = {
   deleteItem: (itemId) => invoke('items.delete', itemId),
   readText: (itemId, maxBytes) => invoke('item.readText', itemId, maxBytes),
   readAudioMeta: (itemId) => invoke('item.readAudioMeta', itemId),
+  openItemExternal: (itemId) => invoke('item.openExternal', itemId),
 
   saveThumbnail: (input) => invoke('thumbnail.save', input),
+  extractVideoThumbnail: (itemId) => invoke('thumbnail.extractVideo', itemId),
 
   listNodes: (workspaceId) => invoke('nodes.list', workspaceId),
   setNodeState: (input) => invoke('node.setState', input),

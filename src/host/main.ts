@@ -19,10 +19,11 @@ import { createSqliteStoreFromDriver } from '../adapters/sqlite/store.ts'
 import { createNodeFileSystem } from '../adapters/node/index.ts'
 import { openSqlite } from './sqliteDriver.ts'
 import { registerPrivilegedSchemes, registerTaghitFileProtocol } from './protocol.ts'
-import { invalidateAllowedRoots } from './pathGate.ts'
+import { invalidateAllowedRoots, isPathAllowed } from './pathGate.ts'
 import { startFileDrag } from './drag.ts'
 import { applyZipUpdate } from './appUpdater.ts'
 import { isAudioExt, readAudioMeta } from './media/audioMeta.ts'
+import { extractVideoThumbnail } from './media/videoThumb.ts'
 import { buildSnapshot, DiagnosticsEventLog, staticFacts } from './diagnostics.ts'
 import { TEXT_MAX_BYTES } from '../application/content.ts'
 import {
@@ -394,6 +395,50 @@ function registerHandlers(): void {
           return { previewUri }
         })()
       )
+  )
+
+  ipcMain.handle('thumbnail.extractVideo', (_event, itemId: Id) =>
+    envelope(
+      (async () => {
+        const item = await services.store.getItem(itemId)
+        if (
+          item?.kind !== 'file' ||
+          item.sourceUri == null ||
+          item.contentHash == null ||
+          !/^[0-9a-f]{64}$/.test(item.contentHash)
+        ) {
+          return null
+        }
+        if (!(await isPathAllowed(services, item.sourceUri))) return null
+        if (item.previewUri != null && existsSync(item.previewUri)) {
+          return { previewUri: item.previewUri }
+        }
+        const dir = join(app.getPath('userData'), 'thumbnails')
+        mkdirSync(dir, { recursive: true })
+        const previewUri = join(dir, `${item.contentHash}.jpg`)
+        const ok = await extractVideoThumbnail(item.sourceUri, previewUri)
+        if (!ok) return null
+        await recordThumbnail(services, { contentHash: item.contentHash, previewUri })
+        return { previewUri }
+      })()
+    )
+  )
+
+  ipcMain.handle('item.openExternal', (_event, itemId: Id) =>
+    envelope(
+      (async () => {
+        const item = await services.store.getItem(itemId)
+        if (item?.kind !== 'file' || item.sourceUri == null) {
+          throw new DomainError('NOT_FOUND', '条目不存在或无关联文件')
+        }
+        if (!(await isPathAllowed(services, item.sourceUri))) {
+          throw new DomainError('INVALID', '文件路径不在允许的工作区来源根内')
+        }
+        const errMsg = await shell.openPath(item.sourceUri)
+        if (errMsg) throw new DomainError('INVALID', `无法用系统应用打开：${errMsg}`)
+        return null
+      })()
+    )
   )
 
   // ---- 工作区 ----

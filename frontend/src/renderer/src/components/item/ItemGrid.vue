@@ -161,17 +161,19 @@ watch(
 )
 
 /* ── 滚动位置记忆（memKey）：离开存、内容就绪还原一次 ──
- * 还原等三件事齐：容器渲染（scrollEl）、条目就位（非加载中）、有内容可滚。
- * immediate：挂载即有数据的场景（就地刷新回来）当场还原，不等下一次变更。 */
-let pendingRestore: number | null = null
+ * 还原等四件事齐：待还原位置非空、容器渲染（scrollEl）、条目就位（非加载中）、layout.totalH 已算完。
+ * 使用 ref 保存 pendingRestore，避免 onMounted 赋值晚于 setup 期 immediate watch 导致错过还原。 */
+const pendingRestore = ref<number | null>(null)
 watch(
-  () => [scrollEl.value, props.items.length, props.loading] as const,
+  () => [pendingRestore.value, scrollEl.value, props.items.length, props.loading, layout.value.totalH] as const,
   () => {
-    if (pendingRestore == null) return
+    const target = pendingRestore.value
+    if (target == null) return
     const el = scrollEl.value
-    if (el == null || props.loading || props.items.length === 0) return
-    el.scrollTop = pendingRestore
-    pendingRestore = null
+    if (el == null || props.loading || props.items.length === 0 || layout.value.totalH <= 0) return
+    el.scrollTop = target
+    scrollTop.value = el.scrollTop
+    pendingRestore.value = null
   },
   { flush: 'post', immediate: true }
 )
@@ -305,7 +307,7 @@ function observeSentinel(): void {
 onMounted(() => {
   // 滚动记忆：挂载时取出待还原位置（watch immediate 会在容器/数据就绪时消费它）；
   // 深度由 WorkspaceTab 在装载路径上消费（先于本组件的父级 onMounted 读同一份记忆）
-  pendingRestore = props.memKey != null ? (recallView(props.memKey)?.top ?? null) : null
+  pendingRestore.value = props.memKey != null ? (recallView(props.memKey)?.top ?? null) : null
   // sentinel 观察跟随 hasMore 与容器就绪（nextTick 等 DOM 更新）；hasMore 变化在此一并重挂
   watch(
     () => [props.hasMore, scrollEl.value] as const,

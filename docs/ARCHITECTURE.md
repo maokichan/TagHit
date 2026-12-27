@@ -255,6 +255,8 @@ src/host/   主进程装配：SQLite 存储 + 真时钟/UUID + 逐端点注册�
   - `'item.readText'` ← ([itemId: Id, maxBytes?: number]) → `{ text: string; truncated: boolean } | null`
   - `'item.readAudioMeta'` ← (?) → `{ tags: { title: string | null; artist: string | null; album: string | null } previewUri: string | null lyrics: string | null } | null`
   - `'thumbnail.save'` ← (?) → `{ previewUri: string }`
+  - `'thumbnail.extractVideo'` ← (?) → `{ previewUri: string } | null`
+  - `'item.openExternal'` ← ([itemId: Id]) → `null`
   - `'nodes.list'` ← ([workspaceId: Id]) → `PathNode[]`
   - `'node.setState'` ← ([{ workspaceId: Id; dirPath: string; state: NodeState }]) → `null`
   - `'node.setSubtreeState'` ← ([{ workspaceId: Id; dirPath: string; state: NodeState }]) → `null`

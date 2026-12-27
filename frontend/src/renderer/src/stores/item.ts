@@ -311,7 +311,7 @@ export const useItemStore = defineStore('item', () => {
   /** 缩略图回写后就地更新视图（列表项 + 信息面板），避免整页重查。 */
   function patchItemThumbnail(
     itemId: Id,
-    patch: { previewUri: string; width: number; height: number }
+    patch: { previewUri: string; width?: number; height?: number }
   ): void {
     const list = items.value
     const i = list.findIndex((it) => it.id === itemId)

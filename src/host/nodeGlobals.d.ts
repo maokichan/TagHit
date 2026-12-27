@@ -50,6 +50,9 @@ declare module 'node:os' {
 declare module 'node:child_process' {
   export interface ChildProcess {
     unref(): void
+    kill(): void
+    on(event: 'exit', listener: (code: number | null) => void): void
+    on(event: 'error', listener: (err: Error) => void): void
   }
   export function spawn(
     command: string,
@@ -66,7 +69,7 @@ declare module 'node:stream' {
 
 /** 主进程真实运行在完整 Node（better-sqlite3 场景），此处仅补类型检查用最小面。 */
 declare const Buffer: {
-  from(data: string, encoding: string): Uint8Array
+  from(data: string, encoding: string): Uint8Array & { toString(encoding: string): string }
 }
 
 /** yauzl（extract-zip 的解包引擎，插件安装位预检用；@types 被 .npmrc omit，最小面自维护）。 */

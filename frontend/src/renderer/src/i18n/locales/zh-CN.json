@@ -523,6 +523,8 @@
   "preview": {
     "audioCannotPlay": "音频无法内嵌播放",
     "videoCannotPlay": "视频无法内嵌播放",
+    "videoCodecUnsupported": "内置播放器不支持该视频编码（常见于 HEVC/H.265 或 MKV），仅可解码音频或无法出画",
+    "openWithSystemPlayer": "用系统默认播放器打开",
     "text": {
       "loading": "读取中…",
       "truncated": "文件超过 2 MiB，仅显示前段内容",

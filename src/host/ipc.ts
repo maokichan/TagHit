@@ -185,6 +185,13 @@ export interface IpcContracts {
     args: [{ contentHash: string; base64: string; width?: number | null; height?: number | null }]
     result: { previewUri: string }
   }
+  /** 宿主兜底提取视频缩略图（渲染层 <video> 解码失败/无视频轨时，走 ffmpeg 或系统 Shell） */
+  'thumbnail.extractVideo': {
+    args: [itemId: Id]
+    result: { previewUri: string } | null
+  }
+  /** 用系统默认应用打开条目（内置播放器不支持编码时的兜底） */
+  'item.openExternal': { args: [itemId: Id]; result: null }
 
   // ---- 路径节点 nodes：来源根树的读与可见性（可见性不级联；子树入口是批量便捷） ----
   'nodes.list': { args: [workspaceId: Id]; result: PathNode[] }
@@ -314,6 +321,7 @@ export interface TaghitRendererApi {
   deleteItem(itemId: Id): Promise<IpcResult<'items.delete'>>
   readText(itemId: Id, maxBytes?: number): Promise<IpcResult<'item.readText'>>
   readAudioMeta(itemId: Id): Promise<IpcResult<'item.readAudioMeta'>>
+  openItemExternal(itemId: Id): Promise<IpcResult<'item.openExternal'>>
 
   saveThumbnail(input: {
     contentHash: string
@@ -321,6 +329,7 @@ export interface TaghitRendererApi {
     width?: number | null
     height?: number | null
   }): Promise<IpcResult<'thumbnail.save'>>
+  extractVideoThumbnail(itemId: Id): Promise<IpcResult<'thumbnail.extractVideo'>>
 
   listNodes(workspaceId: Id): Promise<IpcResult<'nodes.list'>>
   setNodeState(input: { workspaceId: Id; dirPath: string; state: NodeState }): Promise<IpcResult<'node.setState'>>

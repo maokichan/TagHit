@@ -54,7 +54,7 @@ function waitEvent(
     function cleanup(): void {
       window.clearTimeout(timer)
       target.removeEventListener(event, onOk)
-      target.removeEventListener('error', onErr, true)
+      target.removeEventListener('error', onErr)
     }
     target.addEventListener(event, onOk, { once: true })
     target.addEventListener('error', onErr, { once: true })
@@ -115,8 +115,12 @@ export async function captureVideoThumb(sourceUri: string): Promise<ThumbCapture
     const duration = Number.isFinite(video.duration) ? video.duration : 0
     const target = duration > 0 ? Math.min(1, duration * 0.1) : 1
     if (Math.abs(video.currentTime - target) > 0.1) {
-      video.currentTime = target
-      await waitEvent(video, 'seeked', SEEK_TIMEOUT)
+      try {
+        video.currentTime = target
+        await waitEvent(video, 'seeked', SEEK_TIMEOUT)
+      } catch {
+        // 部分视频流缺乏关键帧索引导致 seek 超时，直接回退截取当前已解码帧
+      }
     }
 
     const w = video.videoWidth
@@ -152,7 +156,7 @@ async function captureImageThumb(sourceUri: string): Promise<ThumbCapture> {
  */
 export function requestThumbnail(
   item: ItemView,
-  onSaved: (itemId: string, patch: { previewUri: string; width: number; height: number }) => void
+  onSaved: (itemId: string, patch: { previewUri: string; width?: number; height?: number }) => void
 ): void {
   if (item.sourceUri == null || item.contentHash == null || item.previewUri != null) return
   if (item.mediaType !== 'video' && item.mediaType !== 'image') return
@@ -172,10 +176,27 @@ export function requestThumbnail(
   pending.add(key)
   const task = async (): Promise<void> => {
     try {
-      const thumb =
-        item.mediaType === 'video'
-          ? await captureVideoThumb(item.sourceUri!)
-          : await captureImageThumb(item.sourceUri!)
+      if (item.mediaType === 'video') {
+        try {
+          const thumb = await captureVideoThumb(item.sourceUri!)
+          const { previewUri } = await api.thumbnails.save({
+            contentHash: key,
+            base64: thumb.base64,
+            width: thumb.width,
+            height: thumb.height,
+          })
+          onSaved(item.id, { previewUri, width: thumb.width, height: thumb.height })
+          return
+        } catch (videoErr) {
+          const fallback = await api.thumbnails.extractVideo(item.id)
+          if (fallback != null) {
+            onSaved(item.id, { previewUri: fallback.previewUri })
+            return
+          }
+          throw videoErr
+        }
+      }
+      const thumb = await captureImageThumb(item.sourceUri!)
       const { previewUri } = await api.thumbnails.save({
         contentHash: key,
         base64: thumb.base64,

@@ -102,6 +102,7 @@ declare module 'electron' {
     trashItem(path: string): Promise<void>
     /** 系统默认程序打开外链（标签主页链接等；仅 http(s)，由调用方把关）。 */
     openExternal(url: string): Promise<void>
+    openPath(path: string): Promise<string>
   }
 
   export const dialog: {
