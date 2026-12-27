@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "discovery": {
+    "programRoots": [
+      "scripts",
+      "frontend/scripts",
+      "ops/scripts",
+      "ops/testing",
+      "frontend/src/renderer/src/styleguide"
+    ],
+    "exclude": []
+  },
+  "runners": {
+    "asset-check": {
+      "command": ["node", "ops/scripts/testGuard.mjs", "check"],
+      "cwd": ".",
+      "timeoutMs": 30000,
+      "outcome": "diagnostic",
+      "protocol": "exit",
+      "focus": ["验证工具", "工程约束"],
+      "tags": ["治理"]
+    },
+    "governance-unit": {
+      "command": ["node", "--test", "--test-reporter=tap", "ops/testing/registry.test.mjs", "ops/testing/repoGuard.test.mjs"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "node",
+      "focus": ["验证工具", "工程约束"],
+      "tags": ["治理"]
+    },
+    "doc-index": {
+      "command": ["node", "ops/scripts/docIndex.mjs", "hook"],
+      "cwd": ".",
+      "timeoutMs": 30000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["文档", "治理"]
+    },
+    "repo-guard": {
+      "command": ["node", "ops/scripts/repoGuard.mjs"],
+      "cwd": ".",
+      "timeoutMs": 30000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["卫生", "治理"]
+    },
+    "doc-guard": {
+      "command": ["node", "ops/scripts/docGuard.mjs"],
+      "cwd": ".",
+      "timeoutMs": 30000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["文档", "治理"]
+    },
+    "codefact-check": {
+      "command": ["node", "ops/scripts/codefact.mjs", "check"],
+      "cwd": ".",
+      "timeoutMs": 30000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["契约", "文档"]
+    },
+    "backend-typecheck": {
+      "command": ["node", "ops/scripts/typecheck.mjs", "backend"],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["类型检查"]
+    },
+    "frontend-typecheck": {
+      "command": ["node", "ops/scripts/typecheck.mjs", "frontend"],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["类型检查", "前端"]
+    },
+    "frontend-templates": {
+      "command": ["node", "frontend/scripts/check-templates.mjs"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["前端"]
+    },
+    "frontend-i18n": {
+      "command": ["node", "frontend/scripts/check-i18n.mjs", "--strict"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["前端", "i18n"]
+    },
+    "frontend-style": {
+      "command": ["node", "frontend/scripts/check-style.mjs"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["前端", "样式"]
+    },
+    "frontend-unit": {
+      "command": ["node", "node_modules/vitest/vitest.mjs", "run"],
+      "cwd": "frontend",
+      "timeoutMs": 120000,
+      "outcome": "assertion",
+      "protocol": "vitest",
+      "focus": ["产品行为"],
+      "tags": ["前端", "Vitest"]
+    },
+    "frontend-build": {
+      "command": ["node", "node_modules/vite/bin/vite.js", "build", "--config", "vite.renderer.config.ts"],
+      "cwd": "frontend",
+      "timeoutMs": 180000,
+      "outcome": "assertion",
+      "protocol": "exit",
+      "focus": ["工程约束"],
+      "tags": ["前端", "构建"]
+    },
+    "calibrate-s32-memory": {
+      "command": ["node", "scripts/s32-calibrate.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["memory"],
+      "focus": ["存储与文件"],
+      "tags": ["memory", "标签"]
+    },
+    "calibrate-s32-sqlite": {
+      "command": ["node", "scripts/s32-calibrate-sqlite.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["sqlite"],
+      "focus": ["存储与文件"],
+      "tags": ["SQLite", "标签"]
+    },
+    "calibrate-s33": {
+      "command": ["node", "scripts/s33-scan-calibrate.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["memory", "sqlite"],
+      "focus": ["存储与文件", "产品行为"],
+      "tags": ["memory", "SQLite"]
+    },
+    "calibrate-s34": {
+      "command": ["node", "scripts/s34-boundary.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["memory", "sqlite"],
+      "focus": ["产品行为"],
+      "tags": ["memory", "SQLite"]
+    },
+    "calibrate-s35": {
+      "command": ["node", "scripts/s35-view-calibrate.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["memory", "sqlite"],
+      "focus": ["产品行为"],
+      "tags": ["memory", "SQLite"]
+    },
+    "calibrate-s36": {
+      "command": ["node", "scripts/s36-roots-calibrate.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["memory", "sqlite"],
+      "focus": ["存储与文件", "产品行为"],
+      "tags": ["memory", "SQLite"]
+    },
+    "calibrate-s37": {
+      "command": ["node", "scripts/s37-window-calibrate.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["memory", "sqlite"],
+      "focus": ["产品行为"],
+      "tags": ["memory", "SQLite"]
+    },
+    "calibrate-s38": {
+      "command": ["node", "scripts/s38-fileops-calibrate.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["memory", "sqlite"],
+      "focus": ["存储与文件", "产品行为"],
+      "tags": ["memory", "SQLite"]
+    },
+    "selfcheck-plugins": {
+      "command": ["node", "scripts/plugins-selfcheck.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["node"],
+      "focus": ["平台运行"],
+      "tags": ["插件"]
+    },
+    "selfcheck-diagnostics": {
+      "command": ["node", "scripts/diagnostics-selfcheck.ts"],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "outcome": "assertion",
+      "protocol": "taghit-script",
+      "expectedBranches": ["node"],
+      "focus": ["平台运行"],
+      "tags": ["诊断"]
+    },
+    "doctor": {
+      "command": ["node", "scripts/doctor.ts"],
+      "cwd": ".",
+      "timeoutMs": 30000,
+      "outcome": "diagnostic",
+      "protocol": "exit",
+      "focus": ["存储与文件", "验证工具"],
+      "tags": ["SQLite", "诊断"],
+      "needs": ["开发库"],
+      "knownIssues": [
+        "只读诊断工具，默认读取 build/taghit-dev.db（可用参数或 TAGHIT_DB 指定目标）；库不存在时退出非零，不进常规全量回归"
+      ]
+    },
+    "refdiff": {
+      "command": ["node", "ops/scripts/refdiff.mjs"],
+      "cwd": ".",
+      "timeoutMs": 30000,
+      "outcome": "diagnostic",
+      "protocol": "exit",
+      "focus": ["验证工具"],
+      "tags": ["文档"],
+      "knownIssues": [
+        "需传入基线 commit 参数；只统计链接计数差，不代替入口面人工目检"
+      ]
+    },
+    "styleguide": {
+      "command": ["node", "node_modules/vite/bin/vite.js", "--config", "vite.renderer.config.ts", "--port", "5174", "--open=/style.html"],
+      "cwd": "frontend",
+      "timeoutMs": 120000,
+      "outcome": "diagnostic",
+      "protocol": "exit",
+      "paths": ["frontend/src/renderer/src/styleguide/main.ts"],
+      "focus": ["验证工具"],
+      "tags": ["样式", "前端"],
+      "needs": ["人工目视"],
+      "knownIssues": [
+        "开发态人工目视样式样张服务；不执行自动视觉断言"
+      ]
+    }
+  },
+  "collections": {
+    "quick": [
+      "calibrate-s32-memory",
+      "calibrate-s32-sqlite",
+      "calibrate-s33",
+      "calibrate-s34",
+      "calibrate-s35",
+      "calibrate-s36",
+      "calibrate-s37",
+      "calibrate-s38",
+      "selfcheck-plugins",
+      "selfcheck-diagnostics",
+      "frontend-unit"
+    ],
+    "calibrate": [
+      "calibrate-s32-memory",
+      "calibrate-s32-sqlite",
+      "calibrate-s33",
+      "calibrate-s34",
+      "calibrate-s35",
+      "calibrate-s36",
+      "calibrate-s37",
+      "calibrate-s38"
+    ],
+    "full": [
+      "doc-index",
+      "repo-guard",
+      "doc-guard",
+      "codefact-check",
+      "governance-unit",
+      "backend-typecheck",
+      "calibrate-s32-memory",
+      "calibrate-s32-sqlite",
+      "calibrate-s33",
+      "calibrate-s34",
+      "calibrate-s35",
+      "calibrate-s36",
+      "calibrate-s37",
+      "calibrate-s38",
+      "selfcheck-plugins",
+      "selfcheck-diagnostics",
+      "frontend-typecheck",
+      "frontend-templates",
+      "frontend-i18n",
+      "frontend-style",
+      "frontend-unit",
+      "frontend-build"
+    ]
+  },
+  "relatedRules": {
+    "excludePrefixes": [
+      "trash/",
+      "logs/",
+      "build/",
+      "release/",
+      "renderer-dist/",
+      "frontend/out/",
+      "node_modules/",
+      "frontend/node_modules/"
+    ],
+    "docExtensions": [".md", ".markdown", ".txt"],
+    "docGuards": ["doc-index", "repo-guard", "doc-guard", "codefact-check"],
+    "fallbackReason": "未知非文档源码或配置变化，扩大到 full 程序检查",
+    "rules": [
+      {
+        "id": "shared-config-and-deps",
+        "reason": "依赖清单、锁文件、公共构建或类型配置变化",
+        "overrideSubtree": true,
+        "patterns": [
+          "package.json",
+          "package-lock.json",
+          ".npmrc",
+          "electron-builder.yml",
+          "tsconfig.json",
+          "tsconfig.*.json",
+          "frontend/package.json",
+          "frontend/package-lock.json",
+          "frontend/tsconfig.json",
+          "frontend/tsconfig.*.json",
+          "frontend/electron.vite.config.ts",
+          "frontend/postcss.config.js",
+          "frontend/tailwind.config.js"
+        ],
+        "runnersFromCollection": "full",
+        "excludeRunners": ["doc-index", "repo-guard", "doc-guard", "codefact-check"]
+      },
+      {
+        "id": "global-styles",
+        "reason": "全局样式表变化",
+        "patterns": ["frontend/src/renderer/src/styles/**"],
+        "runners": [
+          "frontend-typecheck",
+          "frontend-unit",
+          "frontend-templates",
+          "frontend-i18n",
+          "frontend-style",
+          "frontend-build"
+        ]
+      },
+      {
+        "id": "frontend-shared",
+        "reason": "前端共享桥与契约变化",
+        "patterns": ["frontend/src/shared/**"],
+        "runners": [
+          "frontend-typecheck",
+          "frontend-unit",
+          "frontend-templates",
+          "frontend-i18n",
+          "frontend-style",
+          "backend-typecheck",
+          "calibrate-s32-memory",
+          "calibrate-s32-sqlite",
+          "calibrate-s33",
+          "calibrate-s34",
+          "calibrate-s35",
+          "calibrate-s36",
+          "calibrate-s37",
+          "calibrate-s38"
+        ]
+      },
+      {
+        "id": "frontend-general",
+        "reason": "前端源码、前端脚本、Vitest 或 Vite 配置变化",
+        "patterns": [
+          "frontend/src/**",
+          "frontend/scripts/**",
+          "frontend/vitest.config.ts",
+          "frontend/vite.renderer.config.ts"
+        ],
+        "runners": [
+          "frontend-typecheck",
+          "frontend-unit",
+          "frontend-templates",
+          "frontend-i18n",
+          "frontend-style"
+        ]
+      },
+      {
+        "id": "domain-or-ports",
+        "reason": "领域类型或端口契约变化",
+        "patterns": ["src/domain/**", "src/ports/**"],
+        "runners": [
+          "backend-typecheck",
+          "calibrate-s32-memory",
+          "calibrate-s32-sqlite",
+          "calibrate-s33",
+          "calibrate-s34",
+          "calibrate-s35",
+          "calibrate-s36",
+          "calibrate-s37",
+          "calibrate-s38",
+          "frontend-typecheck",
+          "frontend-unit",
+          "frontend-templates"
+        ]
+      },
+      {
+        "id": "backend-and-calibrate",
+        "reason": "领域、端口、适配器、应用层、校准入口或场景变化",
+        "patterns": [
+          "src/adapters/**",
+          "src/application/**",
+          "scripts/s32-*.ts",
+          "scripts/s33-*.ts",
+          "scripts/s34-*.ts",
+          "scripts/s35-*.ts",
+          "scripts/s36-*.ts",
+          "scripts/s37-*.ts",
+          "scripts/s38-*.ts",
+          "scripts/calibrate-harness.ts"
+        ],
+        "runners": [
+          "backend-typecheck",
+          "calibrate-s32-memory",
+          "calibrate-s32-sqlite",
+          "calibrate-s33",
+          "calibrate-s34",
+          "calibrate-s35",
+          "calibrate-s36",
+          "calibrate-s37",
+          "calibrate-s38"
+        ]
+      },
+      {
+        "id": "host-ipc",
+        "reason": "宿主 IPC 契约变化",
+        "patterns": ["src/host/ipc.ts"],
+        "runners": [
+          "backend-typecheck",
+          "frontend-typecheck",
+          "selfcheck-plugins",
+          "selfcheck-diagnostics",
+          "calibrate-s32-memory",
+          "calibrate-s32-sqlite",
+          "calibrate-s33",
+          "calibrate-s34",
+          "calibrate-s35",
+          "calibrate-s36",
+          "calibrate-s37",
+          "calibrate-s38",
+          "frontend-unit",
+          "frontend-templates"
+        ]
+      },
+      {
+        "id": "host-and-plugins",
+        "reason": "宿主、插件或宿主自检脚本变化",
+        "patterns": [
+          "src/host/**",
+          "plugins/**",
+          "scripts/plugins-selfcheck.ts",
+          "scripts/diagnostics-selfcheck.ts"
+        ],
+        "runners": [
+          "backend-typecheck",
+          "frontend-typecheck",
+          "selfcheck-plugins",
+          "selfcheck-diagnostics"
+        ]
+      },
+      {
+        "id": "typecheck-wrapper",
+        "reason": "类型包装工具变化",
+        "patterns": ["ops/scripts/typecheck.mjs"],
+        "runners": ["governance-unit", "backend-typecheck", "frontend-typecheck"]
+      },
+      {
+        "id": "testing-and-governance",
+        "reason": "测试发现、调度、结果、治理工具或测试配置变化",
+        "patterns": [
+          "ops/testing/**",
+          "ops/testing.json",
+          "ops/scripts/**",
+          "ops/exemptions.json",
+          ".githooks/**"
+        ],
+        "runners": ["governance-unit"]
+      }
+    ]
+  }
+}

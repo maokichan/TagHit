@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.check-templates","kind":"governance","target":["frontend/src"],"proves":"用 Vue SFC 编译器解析全部 .vue 模板语法（补 vue-tsc 标签闭合漏报盲区）","excludes":"不验证模板运行时渲染、组件交互或业务语义","lifecycle":"permanent","trigger":"commit","runner":"frontend-templates","review":"前端 .vue 目录范围或 Vue 编译器版本变化时","exit":"被同样捕获模板语法错误的类型/构建检查替代时"}
+*/
 /**
  * 模板解析检查：用 Vue 官方编译器逐个解析 .vue，报出**语法级**错误。
  *

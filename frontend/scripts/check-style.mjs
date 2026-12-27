@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+/* @test-asset
+{"id":"frontend.check-style","kind":"governance","target":["frontend/src/renderer/src","docs/STYLE.md"],"proves":"渲染层全部 .vue 模板对 STYLE.md §6 禁区（写死颜色、禁区类名、静态 style 等）的静态机检","excludes":"不检查 globals.css 自身、styleguide 纯 TS 样张、PostCSS/Tailwind 编译或真实像素渲染","lifecycle":"permanent","trigger":"commit","runner":"frontend-style","review":"STYLE.md 禁区规则或扫描路径变化时","exit":"被保留同等禁区断言的样式检查替代时"}
+*/
 /**
  * 样式基线机检（docs/STYLE.md §6 禁区）——grep 级断言，扫渲染层全部 .vue：
  *   1. 写死颜色（#hex / rgb( / rgba(）——颜色唯一来源是 styles/globals.css

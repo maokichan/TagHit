@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.image-zoom","kind":"regression","target":["frontend/src/renderer/src/features/imageZoom.ts"],"proves":"图片缩放以光标为锚、最小/最大倍率钳制及平移边界纯数学规则","excludes":"不验证真实图片解码、浏览器滚轮事件分发或 CSS transform 渲染","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"imageZoom 缩放倍率或锚点算法变化时","exit":"被同等几何不变式测试替代时"}
+*/
 /**
  * 图片缩放纯几何的断言（D30：渲染层纯规则可被测试直跑）。
  * 核心不变式：**锚点下的内容点在缩放前后渲染在同一屏幕位置**——

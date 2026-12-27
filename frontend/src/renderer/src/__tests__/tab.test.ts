@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.tab","kind":"regression","target":["frontend/src/renderer/src/stores/tab.ts"],"proves":"标签页 store 循环切换边界与活动键一致性","excludes":"不验证标签栏 Vue 拖拽排序、关闭停播等标签页生命周期联动","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"tab store 切换或活动键维护逻辑变化时","exit":"被覆盖同等标签 store 行为的测试替代时"}
+*/
 /**
  * 标签页循环切换的断言（stores/tab.cycleActive，Ctrl+Tab / Ctrl+Shift+Tab 的实现）。
  * 守两条：单标签无事可做（返回 null）；沿标签栏顺序循环且反向可绕回——活动键始终指向存在标签。

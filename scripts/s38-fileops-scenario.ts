@@ -75,7 +75,8 @@ const SEED = {
   'R:/库/sub/c.jpg': 'JPG-C-CCCCCCCCCCCCCCCCCCCC'
 } as const
 
-export async function runFileOpsScenario(store: Store): Promise<void> {
+export async function runFileOpsScenario(store: Store): Promise<number> {
+  executedAsserts = 0
   const svc: AppServices = { store, clock: { now: () => T0 }, idGen: makeIdGen() }
   const WS: Id = 'ws-ops'
   await store.createWorkspace({ id: WS, name: '文件操作库', createdAt: T0 })
@@ -146,4 +147,5 @@ export async function runFileOpsScenario(store: Store): Promise<void> {
   )
 
   console.log(`—— 场景通过（断言 ${executedAsserts} 项）`)
+  return executedAsserts
 }

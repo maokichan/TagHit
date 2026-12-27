@@ -54,7 +54,8 @@ function fileItem(id: Id, sourceUri: string, createdAt = T0): FileItem {
   }
 }
 
-export async function runRootsScenario(store: Store): Promise<void> {
+export async function runRootsScenario(store: Store): Promise<number> {
+  executedAsserts = 0
   let tick = 0
   /** 时钟可控：卸载时间戳需要可断言（T0 挂载、T1 卸载）。 */
   let now = T0
@@ -199,4 +200,5 @@ export async function runRootsScenario(store: Store): Promise<void> {
   )
 
   console.log(`\nROOTS CHECKS PASSED（断言执行 ${executedAsserts} 个）`)
+  return executedAsserts
 }

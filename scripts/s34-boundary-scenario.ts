@@ -62,7 +62,8 @@ function makeIdGen(): { newId(): Id } {
   return { newId: () => `id-${++n}` }
 }
 
-export async function runBoundaryScenario(store: Store): Promise<void> {
+export async function runBoundaryScenario(store: Store): Promise<number> {
+  executedAsserts = 0
   const svc: AppServices = { store, clock: { now: () => T0 }, idGen: makeIdGen() }
 
   // ── ① 名称类输入（工作区/标签/作品/组） ─────────────────────────────
@@ -165,4 +166,5 @@ export async function runBoundaryScenario(store: Store): Promise<void> {
     '⑤ 未知工作区可见性条件 = 0 命中（读宽松）'
   )
   console.log(`\nBOUNDARY CHECKS PASSED（断言执行 ${executedAsserts} 个）`)
+  return executedAsserts
 }

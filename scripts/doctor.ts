@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"ops.doctor","kind":"diagnostic","target":["src/adapters/sqlite","src/host/sqliteDriver.ts"],"proves":"只读检查指定 SQLite 数据库的工作区、来源根、路径节点与表计数事实","excludes":"不执行业务断言；依赖显式指定库路径或默认开发库，库缺失时按环境前提缺失失败","lifecycle":"permanent","trigger":"manual","runner":"doctor","review":"数据库 schema 或只读诊断口径变化时","exit":"被同等只读数据库诊断工具替代时"}
+*/
 /**
  * 库自检（只读）：`npm run doctor [库路径]`
  *

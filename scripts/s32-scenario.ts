@@ -97,7 +97,8 @@ async function declaredTagIdsOf(svc: AppServices, workspaceId: Id): Promise<Id[]
   return rows.map((r) => r.tagId)
 }
 
-export async function runScenario(store: Store): Promise<void> {
+export async function runScenario(store: Store): Promise<number> {
+  executedAsserts = 0
   const svc: AppServices = { store, clock: { now: () => T0 }, idGen: makeIdGen() }
 
   // ---- 种子数据（直接经 Store；建库/扫描类用例不在首批范围） -------------
@@ -702,6 +703,23 @@ export async function runScenario(store: Store): Promise<void> {
     null,
     '维度：tag.dimensionId 回读（未分类）'
   )
+  // 回归（queryItems / itemWindow 的 hydrate 列完整性）：经附件带出的 Tag 须保留 dimensionId
+  const dimItemId = 'item-dim-hydrate'
+  await store.createItem(fileItem(dimItemId, '维度挂载样本', 'C:/素材/dim-hydrate.jpg'))
+  await store.attachTag(dimItemId, dimTagA)
+  await store.attachTag(dimItemId, dimTagB)
+  const hitFromQuery = (await store.queryItems({ ids: [dimItemId] }))[0]
+  assertEqual(
+    hitFromQuery?.tags.find((t) => t.id === dimTagA)?.dimensionId ?? null,
+    d1.id,
+    '维度：queryItems 返回的挂载 tag 须保留 dimensionId'
+  )
+  const hitFromWindow = (await store.itemWindow({ scope: { ids: [dimItemId] }, anchorId: dimItemId, radius: 0 })).hits[0]
+  assertEqual(
+    hitFromWindow?.tags.find((t) => t.id === dimTagA)?.dimensionId ?? null,
+    d1.id,
+    '维度：itemWindow 返回的挂载 tag 须保留 dimensionId'
+  )
   try {
     await setTagDimension(svc, dimTagA, 'dim-ghost')
     assert(false, '维度：赋值到不存在维度 NOT_FOUND 应抛')
@@ -756,4 +774,5 @@ export async function runScenario(store: Store): Promise<void> {
   }
 
   console.log(`\nALL CHECKS PASSED（断言执行 ${executedAsserts} 个）`)
+  return executedAsserts
 }

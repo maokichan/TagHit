@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.palette","kind":"regression","target":["frontend/src/renderer/src/features/commands.ts","frontend/src/renderer/src/features/palette.ts"],"proves":"命令注册表谓词求值、面板候选项构建、可用性过滤与 contributed 命令前缀强制及清扫","excludes":"不验证命令面板弹窗组件键盘交互或实际业务命令回调","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"命令注册表、when 谓词或插件命令前缀规则变化时","exit":"被同等命令与面板注册表测试替代时"}
+*/
 /**
  * 命令面板（调用面第三个视图）与节点类命令的注册表断言。
  *

@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.tag-suggest","kind":"regression","target":["frontend/src/renderer/src/lib/tagSuggest.ts"],"proves":"打标建议共现相关性排序、无共现回落名单序与未挂载/关键字过滤纯逻辑","excludes":"不验证后端 tags.pairStats 计算或详情页打标输入组件交互","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"tagSuggest 相关性排序或过滤规则变化时","exit":"被同等建议排序测试替代时"}
+*/
 /**
  * 打标建议相关性排序的断言（lib/tagSuggest）：共现强者在前、无共现退回名单序、
  * 过滤（未挂载 + 关键字）与排序解耦。

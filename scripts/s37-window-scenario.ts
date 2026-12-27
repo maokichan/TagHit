@@ -78,7 +78,8 @@ function scopeOf(order: ItemOrderField, orderDir: 'asc' | 'desc') {
   }
 }
 
-export async function runWindowScenario(store: Store): Promise<void> {
+export async function runWindowScenario(store: Store): Promise<number> {
+  executedAsserts = 0
   const svc: AppServices = { store, clock: { now: () => T0 }, idGen: { newId: () => 'gen' } }
   await store.createWorkspace({ id: WS, name: '窗口库', createdAt: T0 })
   await store.createWorkspace({ id: OTHER_WS, name: '另一库', createdAt: T0 })
@@ -252,4 +253,5 @@ export async function runWindowScenario(store: Store): Promise<void> {
   assertEqual(tiny.items.map((h) => h.item.id), ['w-05', 'w-06', 'w-07'], '⑦ radius 下界 1：0 被钳到 1（锚条目 ±1 条）')
 
   console.log(`\nWINDOW CHECKS PASSED（断言执行 ${executedAsserts} 个）`)
+  return executedAsserts
 }

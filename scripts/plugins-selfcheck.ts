@@ -1,6 +1,9 @@
+/* @test-asset
+{"id":"host.plugins-selfcheck","kind":"regression","target":["src/host/plugins.ts"],"proves":"插件安装位纯模块（zip 安装/覆盖/peek/apiVersion/路径穿越/卸载/清单）断言","excludes":"不验证真实 Electron 窗口启停、打包态 taghit-plugin:// 装载或前端渲染激活","lifecycle":"permanent","trigger":"commit","runner":"selfcheck-plugins","review":"插件安装校验、清单结构或 yauzl 解包规则变化时","exit":"被覆盖同等安装位契约的测试替代时"}
+*/
 /**
  * 插件安装位自检（node 直验）：zip 安装 / 覆盖 / manifest 校验 / 路径穿越拒绝 / 卸载 / 清单
- * 全链断言——与 scripts/diagnostics-selfcheck.ts 同款纪律（宿主纯模块直验，不进 CI 链）。
+ * 全链断言——与 scripts/diagnostics-selfcheck.ts 同款纪律（宿主纯模块直验）。
  * 运行：node scripts/plugins-selfcheck.ts
  *
  * zip 夹具现做（最小 stored 条目写入器，无压缩）：crc32/本地头/中央目录/EOCD 手拼，
@@ -18,13 +21,14 @@ import {
   peekZip,
   uninstallPlugin,
 } from '../src/host/plugins.ts'
+import { emitScriptRecord } from './calibrate-harness.ts'
 
 // ---- 断言小件（手写 assert 累计，与校准场景同款） ----
 let passed = 0
 function assert(cond: boolean, label: string): void {
   if (!cond) {
     console.error(`✗ ${label}`)
-    process.exit(1)
+    throw new Error(label)
   }
   passed++
   console.log(`✓ ${label}`)
@@ -34,12 +38,12 @@ async function assertThrows(label: string, fn: () => Promise<unknown>, fragment:
   try {
     await fn()
     console.error(`✗ ${label}（没有抛错）`)
-    process.exit(1)
+    throw new Error(`${label}（没有抛错）`)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     if (!message.includes(fragment)) {
       console.error(`✗ ${label}\n  实际错误：${message}\n  预期含「${fragment}」`)
-      process.exit(1)
+      throw new Error(`${label}: ${message}`)
     }
     passed++
     console.log(`✓ ${label}（含「${fragment}」）`)
@@ -122,6 +126,7 @@ const manifestJson = (over: Record<string, unknown> = {}): string =>
 const root = await mkdtemp(join(tmpdir(), 'taghit-plugins-selfcheck-'))
 const installsRoot = join(root, 'plugins')
 const zip = (name: string): string => join(root, name)
+let exitCode = 0
 
 try {
   assert(apiVersionAtMost('0.2.4', '0.2.4') && apiVersionAtMost('0.2.3', '0.2.4') && !apiVersionAtMost('0.2.5', '0.2.4'),
@@ -235,6 +240,38 @@ try {
   assert(broken != null && broken.manifest == null && broken.error != null, '清单：错误条目如实呈现不静默吞')
 
   console.log(`\n—— 插件安装位自检：${passed} 断言全绿 ——`)
+  emitScriptRecord({
+    taghitTest: 1,
+    scenario: 'plugins-selfcheck',
+    adapter: 'node',
+    outcome: 'assertion',
+    status: 'passed',
+    assertions: passed,
+  })
+} catch (error) {
+  emitScriptRecord({
+    taghitTest: 1,
+    scenario: 'plugins-selfcheck',
+    adapter: 'node',
+    outcome: 'assertion',
+    status: 'failed',
+    assertions: passed,
+    message: error instanceof Error ? error.message : String(error),
+  })
+  exitCode = 1
 } finally {
-  await rm(root, { recursive: true, force: true }).catch(() => {})
+  try {
+    await rm(root, { recursive: true, force: true })
+  } catch (cleanupErr) {
+    emitScriptRecord({
+      taghitTest: 1,
+      scenario: 'plugins-selfcheck',
+      adapter: 'node',
+      outcome: 'assertion',
+      status: 'error',
+      cleanupError: cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr),
+    })
+    exitCode = 2
+  }
 }
+if (exitCode !== 0) process.exit(exitCode)

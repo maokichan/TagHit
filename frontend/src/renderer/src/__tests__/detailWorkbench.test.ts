@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.detail-workbench","kind":"regression","target":["frontend/src/renderer/src/features/detailWorkbench"],"proves":"详情页工作台分割树默认布局、v1 迁移、v2 往返、树操作与回落纯规则","excludes":"不验证工作台 Vue 组件拖拽交互、DOM 尺寸与 config 持久化","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"工作台分割树数据结构、迁移或回落策略变化时","exit":"被覆盖同等工作台树契约与布局规则的测试替代时"}
+*/
 /**
  * 详情页工作台布局规则断言（D41 分割树）。
  * 钉住：默认树形状 / v1 四槽迁移 / v2 序列化往返 / 树操作（分割·关闭·移动·权重）/

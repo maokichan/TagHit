@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"ops.codefact","kind":"governance","target":["src/ports/store.ts","src/domain/errors.ts","src/domain/types.ts","src/host/ipc.ts","frontend/src/shared/types/feature.ts","frontend/src/renderer/src/features/hostApi.ts","frontend/src/renderer/src/features/contribution.ts"],"proves":"契约与实体代码事实块与源码 AST 声明形状同步","excludes":"不校验契约行为语义或运行时实现一致性","lifecycle":"permanent","trigger":"commit","runner":"codefact-check","review":"代码事实单元清单或 AST 抽取规则变化时","exit":"被保留同等契约形状同步能力的工具替代时"}
+*/
 /**
  * codefact —— 代码事实生成器（契约形状从代码 AST 直抽，注入文档标记块；挂在 git pre-commit）
  *

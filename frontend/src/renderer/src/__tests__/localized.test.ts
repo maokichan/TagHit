@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.localized","kind":"regression","target":["frontend/src/renderer/src/lib/localized.ts"],"proves":"插件文案字符串/多语言映射解析、空值回落与 manifest/设置本地化纯规则","excludes":"不验证 vue-i18n 运行期切换、插件实际加载刷新或容器排版溢出","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"LocalizedText 结构或本地化解析回落规则变化时","exit":"被同等插件多语言解析测试替代时"}
+*/
 import { describe, expect, it } from 'vitest'
 import { localizeManifestTexts, resolveLocalized, resolveSettingLabels } from '../lib/localized'
 

@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"ops.refdiff","kind":"diagnostic","target":["docs","frontend/docs","ops"],"proves":"统计相对基线提交的 Markdown 链接计数差，辅助发现转换批漏链","excludes":"不识别同数错挂且需显式传入基线 commit 参数，不作为提交阻断门控","lifecycle":"permanent","trigger":"manual","runner":"refdiff","review":"链接对账统计规则或扫描扩展名变化时","exit":"被更完善的链接图完整性检查替代时"}
+*/
 /**
  * refdiff —— 引用对账（引用治理操典 §4.2 的本仓落法；操典跨项目、存仓库外）
  *

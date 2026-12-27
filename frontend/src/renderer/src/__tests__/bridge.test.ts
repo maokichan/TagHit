@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.bridge","kind":"regression","target":["frontend/src/shared/api.ts"],"proves":"窄桥门面对不可配置 bridge 的非 Proxy 包装与响应式 Proxy 入参纯化、缺桥明确报错","excludes":"不验证真实 Electron contextBridge、IPC 主进程边界或业务用例执行","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"shared/api 窄桥门面或过桥结构化克隆约束变化时","exit":"被覆盖真实 IPC 过桥与门面不变式的测试替代时"}
+*/
 /**
  * 窄桥门面（`shared/api.ts`）的边界断言。
  *

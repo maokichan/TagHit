@@ -77,7 +77,8 @@ const ORDERS: Array<[ItemOrderField, 'asc' | 'desc']> = [
   ['sourceUri', 'desc'],
 ]
 
-export async function runViewScenario(store: Store): Promise<void> {
+export async function runViewScenario(store: Store): Promise<number> {
+  executedAsserts = 0
   let seq = 0
   const svc: AppServices = { store, clock: { now: () => T0 }, idGen: { newId: () => `gen-${++seq}` } }
 
@@ -324,5 +325,19 @@ export async function runViewScenario(store: Store): Promise<void> {
     '⑩ 扩展名条件 file-only（锚条目不命中）'
   )
 
-  
-  console.log(`\nVIEW CHECKS PASSED（断言执行 ${executedAsserts} 个）`)}
+  // ---- ⑪ listPathNodes 组合过滤：workspaceId ∩ dirPrefix 不得因 OR 优先级泄漏跨库节点 ----
+  await store.ensurePathNode(OTHER_WS, 'R:/库/边界/跨工作区子树', 'included')
+  const scopedNodes = await store.listPathNodes({ workspaceId: WS, dirPrefix: 'R:/库/边界' })
+  assert(
+    scopedNodes.every((n) => n.workspaceId === WS),
+    '⑪ listPathNodes(workspaceId, dirPrefix)：不得返回其他工作区的节点'
+  )
+  assertEqual(
+    scopedNodes.map((n) => n.dirPath),
+    ['R:/库/边界', 'R:/库/边界/中文 目录'],
+    '⑪ listPathNodes(workspaceId, dirPrefix)：精确命中本工作区指定前缀子树'
+  )
+
+  console.log(`\nVIEW CHECKS PASSED（断言执行 ${executedAsserts} 个）`)
+  return executedAsserts
+}

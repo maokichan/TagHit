@@ -63,7 +63,8 @@ function asFile(it: Item): FileItem {
   return it
 }
 
-export async function runScanScenario(store: Store): Promise<void> {
+export async function runScanScenario(store: Store): Promise<number> {
+  executedAsserts = 0
   const svc: AppServices = { store, clock: { now: () => T0 }, idGen: makeIdGen() }
   await store.createWorkspace({ id: 'ws-scan', name: '扫描库', createdAt: T0 })
   await mountWorkspaceRoot(svc, 'ws-scan', 'R:/库')
@@ -454,4 +455,5 @@ export async function runScanScenario(store: Store): Promise<void> {
   )
 
   console.log(`\nSCAN CHECKS PASSED（断言执行 ${executedAsserts} 个）`)
+  return executedAsserts
 }

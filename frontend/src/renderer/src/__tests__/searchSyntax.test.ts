@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.search-syntax","kind":"regression","target":["frontend/src/renderer/src/features/searchSyntax.ts"],"proves":"搜索输入裸标签、-排除标签与标题关键字词法切分及连字符文件名不误伤","excludes":"不验证 SearchBar 组件交互、后端 SQL 查询结果或未来逻辑运算扩展","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"搜索词法规则或标签名识别方式变化时","exit":"被覆盖同等搜索词法契约的测试替代时"}
+*/
 /**
  * 搜索词法断言（features/searchSyntax.ts）：裸标签词元 = 必须含有、`-标签` = 排除、
  * 其余 = 标题关键字；连字符文件名不误伤；词元即筛选态（没有候选弹层的概念）。

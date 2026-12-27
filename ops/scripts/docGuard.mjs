@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"ops.doc-guard","kind":"governance","target":["docs","frontend/docs","ops","plugins",".agents"],"proves":"Markdown 入口/普通文档行数上限与单行可见文本 200 字符门控","excludes":"不判断文档业务语义、产品行为或测试覆盖充分性","lifecycle":"permanent","trigger":"commit","runner":"doc-guard","review":"入口上限表、可见宽度口径或豁免登记变化时","exit":"被保留同等篇幅与行宽检查能力的门控替代时"}
+*/
 /**
  * docGuard —— 文档门控（全项目 Markdown 行数上限 + 单行可见宽度上限；挂在 git pre-commit，见 .githooks/）
  *

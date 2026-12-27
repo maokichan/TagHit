@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"ops.doc-index","kind":"governance","target":["docs","frontend/docs","ops","plugins","scripts","src",".agents"],"proves":"Markdown 路径跟踪、提及即链接合规与禁止向上祖先回指的静态门控","excludes":"不校验文档正文业务语义真实性或外部 URL 可达性","lifecycle":"permanent","trigger":"commit","runner":"doc-index","review":"文档目录根段、引用规则或链接语法门控变化时","exit":"被保留同等引用与方向检查能力的门控替代时"}
+*/
 /**
  * docIndex —— 路径即跟踪 + 提及既引用（挂在 git pre-commit，见 .githooks/）
  *

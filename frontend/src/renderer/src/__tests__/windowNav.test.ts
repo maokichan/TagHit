@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.window-nav","kind":"regression","target":["frontend/src/renderer/src/features/windowNav.ts"],"proves":"顺序窗口切片内定位偏移与前后邻居计算纯逻辑","excludes":"不验证后端 itemWindow 窗口构造或详情页翻页组件触发","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"windowNav 切片偏移或邻居计算逻辑变化时","exit":"被同等窗口导航测试替代时"}
+*/
 /**
  * 窗口内定位与邻居的断言。
  *

@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.selection","kind":"regression","target":["frontend/src/renderer/src/features/selection.ts","frontend/src/renderer/src/stores/item.ts"],"proves":"Shift/Ctrl/Cmd 修饰键选择意图映射与 item store 框选集合替换/翻转运算","excludes":"不验证网格 DOM 点击事件绑定或跨页批量操作渲染","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"选择交互修饰键规则或 item store 选择集合语义变化时","exit":"被同等选择模型测试替代时"}
+*/
 /**
  * 选择交互模型的断言（features/selection.ts + item store 的 setSelection）。
  *

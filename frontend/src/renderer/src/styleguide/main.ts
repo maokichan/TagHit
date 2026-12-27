@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.styleguide","kind":"diagnostic","target":["docs/STYLE.md","frontend/src/renderer/src/styles/globals.css"],"proves":"开发态浏览器现场展示 token 色板、组件类名录与 P6 层级正反对照样张","excludes":"不执行自动视觉断言、不运行于 Electron 宿主，也不替代真实应用界面验收","lifecycle":"permanent","trigger":"manual","runner":"styleguide","review":"STYLE.md 版式词汇、token 或核心组件类变化时","exit":"被真实应用内交互样张或等价可视化样式参考替代时"}
+*/
 /**
  * 样式基线页（`npm run style`，浏览器直开，不需要宿主）：docs/STYLE.md 的活样张。
  *

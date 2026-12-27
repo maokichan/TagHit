@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.marquee","kind":"regression","target":["frontend/src/renderer/src/features/marquee.ts"],"proves":"视口矩形框选命中判定、方向/阈值及修饰键选择意图纯规则","excludes":"不验证真实 DOM 指针拖拽、滚动容器自动滚动或虚拟化未渲染卡片","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"框选几何判定、阈值或修饰键意图映射变化时","exit":"被覆盖同等框选逻辑的测试替代时"}
+*/
 /**
  * 框选（拖拽多选）的几何与意图断言。
  *

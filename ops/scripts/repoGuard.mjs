@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"ops.repo-guard","kind":"governance","target":["docs","ops","src","frontend","plugins","scripts"],"proves":"共享文档与配置绝对路径拦截及全部文本源密钥模式扫描","excludes":"不校验权限语义或运行时凭据有效性","lifecycle":"permanent","trigger":"commit","runner":"repo-guard","review":"路径豁免口径、扫描扩展名或密钥规则变化时","exit":"被保留同等绝对路径与密钥拦截能力的门控替代时"}
+*/
 /**
  * repoGuard —— 仓库卫生门控（绝对路径与 API key 双拦截；挂在 git pre-commit，见 .githooks/）
  *
@@ -49,6 +52,18 @@ const isPlaceholderValue = (v) => /^<[^<>]*>$/.test(v)
 
 const ABS_EXT = /\.(md|txt|json|yml|yaml|toml|ps1|sh)$/
 const KEY_EXT = /\.(md|txt|json|yml|yaml|toml|mjs|cjs|ts|tsx|vue|go|sh|ps1)$/
+const KEY_SET = new Set(KEY_PATTERNS.map(([re]) => re))
+
+/** 同行若夹带凭据，即使触发的是路径规则也隐去片段，避免凭据随绝对路径提示外泄。 */
+function lineHasSecret(line) {
+  for (const [re, , placeholderExempt] of KEY_PATTERNS) {
+    const m = line.match(re)
+    if (!m) continue
+    if (placeholderExempt && isPlaceholderValue(m[1])) continue
+    return true
+  }
+  return false
+}
 /** 文件级豁免单点登记于 ops/exemptions.json（path + guards + reason），按守卫名取用。 */
 const EXEMPT = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'exemptions.json'), 'utf8')
@@ -89,9 +104,11 @@ for (const p of tracked) {
       const m = line.match(re)
       if (!m) continue
       if (placeholderExempt && isPlaceholderValue(m[1])) continue // 占位符豁免，继续试其余模式
-      violations.push([p, i + 1, kind, placeholderExempt ? '（片段隐去）' : line.trim().slice(0, 100)])
-      if (ABS_PATTERNS.some(([r]) => r === re)) absCount++
-      else keyCount++
+      const isKey = KEY_SET.has(re)
+      const snippet = isKey || lineHasSecret(line) ? '（片段隐去）' : line.trim().slice(0, 100)
+      violations.push([p, i + 1, kind, snippet])
+      if (isKey) keyCount++
+      else absCount++
       break
     }
   }

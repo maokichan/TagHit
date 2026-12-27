@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.check-i18n","kind":"governance","target":["frontend/src/renderer/src/i18n/locales","frontend/src/renderer/src"],"proves":"zh-CN/en 语言包键树同构与渲染层 UI 源码基线外中文残留拦截","excludes":"不验证翻译语义准确性、长文案布局溢出或运行期语言切换","lifecycle":"permanent","trigger":"commit","runner":"frontend-i18n","review":"语言包路径、残留扫描口径或豁免表变化时","exit":"被同等键对账与未抽取文案门控替代时"}
+*/
 /**
  * check-i18n —— i18n 文案机检（D50/D51 随行件，check-templates / check-style 同族）。
  * 两个探针，一个脚本：

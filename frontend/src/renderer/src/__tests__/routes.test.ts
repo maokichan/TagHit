@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.routes","kind":"regression","target":["frontend/src/renderer/src/router"],"proves":"标签页与路由映射、顺序上下文序列化解析及无对应标签时路由守卫回落","excludes":"不验证 Vue Router 真实浏览器导航、组件挂载或后端数据加载","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"路由表、顺序上下文编码或标签守卫逻辑变化时","exit":"被覆盖同等路由与上下文映射规则的测试替代时"}
+*/
 /**
  * 顺序上下文与标签↔路由映射的断言（渲染层纯逻辑）。
  *

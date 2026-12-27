@@ -1,3 +1,6 @@
+/* @test-asset
+{"id":"frontend.unit.shortcuts","kind":"regression","target":["frontend/src/renderer/src/features/keyboardMouse"],"proves":"快捷键注册表组合键唯一性校验、修饰键匹配、可读格式化及输入态放行规则","excludes":"不验证真实 window keydown 监听、Electron 菜单快捷键冲突或设置页表格渲染","lifecycle":"permanent","trigger":"commit","runner":"frontend-unit","review":"快捷键注册表或按键归一化规则变化时","exit":"被同等快捷键机制测试替代时"}
+*/
 /**
  * 快捷键注册表（键位表机制）的断言。
  *
