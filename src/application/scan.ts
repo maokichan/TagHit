@@ -1,10 +1,10 @@
 /**
- * 收录扫描（应用层用例，两阶段：路径遍历 + 条目级）。
+ * 收录扫描（应用层用例：路径节点 + 条目处理；遍历与文件 IO 仍在同一事务内）。
  *
  * 触发：手动、对单个工作区、整树、幂等 diff（重扫可任意重复）。
  * 产物：
  * - 路径节点：按工作区 × 目录路径确保存在（缺省 included，不改动既有 excluded）；
- *   已消失目录（本次未访问）的节点行删除。
+ *   已消失的 included 节点行删除，excluded 行保留用户排除意图；不可读子树不参与清理。
  * - 条目：file 条目按 sourceUri 全局唯一 upsert——存在则更新文件事实
  *   （哈希/大小/修改时间；缺失后再现恢复 active），缺则创建（title = 文件名）；
  *   新路径若与某条目同 contentHash（且其旧路径确已不在磁盘）→ **认领**：
@@ -45,7 +45,7 @@ export interface ScanSummary {
   nodesCreated: number
   nodesRemoved: number
   itemsCreated: number
-  /** 新路径认领既有 missing 条目（同 contentHash 移动语义）；不计入 created。 */
+  /** 新路径认领同 contentHash 且旧路径确已消失的条目（可仍为 active）；不计入 created。 */
   itemsRelocated: number
   itemsUpdated: number
   itemsMissing: number

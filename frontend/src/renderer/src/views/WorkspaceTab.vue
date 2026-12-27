@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import ItemGrid from '../components/item/ItemGrid.vue'
 import { useItemStore } from '../stores/item'
@@ -7,6 +7,7 @@ import { useTabStore } from '../stores/tab'
 import { useTagStore } from '../stores/tag'
 import { useWorkspaceStore } from '../stores/workspace'
 import { itemRoute } from '../features/tabs'
+import { createDebouncedTask } from '../lib/asyncGuard'
 import { recallView } from '../lib/scrollMemory'
 import { type SelectIntent } from '../features/selection'
 import type { ItemContext } from '@shared/contract'
@@ -20,6 +21,11 @@ const tabStore = useTabStore()
 const tagStore = useTagStore()
 
 const workspaceId = props.id
+// 跨工作区进入：若 store 还留着上一个工作区的目录范围，在注册 watch 与读 memKey 前先清空，
+// 既保证 recallView 算对签名，又不触发额外 reload。
+if (itemStore.viewWorkspaceId !== workspaceId && itemStore.scopeDirPath != null) {
+  itemStore.setScope(null)
+}
 
 /** 卡片标签点击 = 翻转搜索框里的该标签词元（筛选的唯一书写处在搜索框，词元留在栏里随时可改）。 */
 function onTagClick(tagId: string): void {
@@ -30,40 +36,35 @@ function onTagClick(tagId: string): void {
 /** 滚动记忆键：工作区 + 视图签名——条件变了不还原旧位置。 */
 const memKey = computed(() => `${workspaceId}|${itemStore.viewSignature()}`)
 
-let debounce: number | undefined
 function reload(): void {
   void itemStore.load(workspaceId)
 }
+const keywordReload = createDebouncedTask(reload, 250)
 
-// 切换工作区标签：浏览范围属于"当前视图"，换工作区即清空（否则会用上一个工作区的目录范围过滤）
+// 比较实际条件，避免 setSearch 重建同值数组时绕过关键词防抖。
 watch(
-  () => workspaceId,
-  () => {
-    itemStore.setScope(null)
-    reload()
-  }
-)
-
-watch(
-  () =>
+  () => JSON.stringify(
     [
-      itemStore.filter.tagIds.length,
-      itemStore.filter.excludedTagIds.length,
-      itemStore.filter.mediaTypes.length,
+      itemStore.filter.tagIds,
+      itemStore.filter.excludedTagIds,
+      itemStore.filter.mediaTypes,
       itemStore.filter.untaggedOnly,
       itemStore.sortBy,
       itemStore.sortDir,
       itemStore.scopeDirPath
-    ] as const,
+    ]
+  ),
   reload
 )
 watch(
   () => itemStore.filter.keyword,
-  () => {
-    window.clearTimeout(debounce)
-    debounce = window.setTimeout(reload, 250)
-  }
+  () => keywordReload.schedule()
 )
+let disposed = false
+onBeforeUnmount(() => {
+  disposed = true
+  keywordReload.cancel()
+})
 
 onMounted(async () => {
   // 工作区清单刷新失败不阻塞视图装载（browse 不依赖它），失败随下面的 loadError 面可见
@@ -72,6 +73,7 @@ onMounted(async () => {
   } catch {
     // 清单错误已有 workspaceStore.error 在起始页明示
   }
+  if (disposed) return
   // 视图条件没变（从详情页等处切回来）→ 就地刷新：不闪"加载中"、不回第一页；
   // 滚动位置由 ItemGrid 按 memKey（工作区|视图签名）还原——浏览位置跨"打开-返回"保持。
   // 条件没变但 store 被别的视图覆盖过（如切过另一个工作区标签页）→ 按视图记忆里的

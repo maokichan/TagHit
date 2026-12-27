@@ -720,7 +720,7 @@ export class SqliteStore implements Store {
         byId.set(r.id as string, r)
       }
       const tagRows = this.all(
-        `SELECT a.itemId AS itemId, t.id AS id, t.name AS name, t.description AS description, t.createdAt AS createdAt
+        `SELECT a.itemId AS itemId, t.id AS id, t.name AS name, t.description AS description, t.dimensionId AS dimensionId, t.createdAt AS createdAt
          FROM attachments a JOIN tags t ON t.id = a.tagId
          WHERE a.itemId IN (${marks})`,
         chunk
@@ -946,7 +946,7 @@ export class SqliteStore implements Store {
     }
     if (opts?.dirPrefix !== undefined) {
       const prefix = `${opts.dirPrefix}/`
-      where.push('dirPath = ? OR substr(dirPath, 1, ?) = ?')
+      where.push('(dirPath = ? OR substr(dirPath, 1, ?) = ?)')
       params.push(opts.dirPrefix, prefix.length, prefix)
     }
     const sql = `SELECT workspaceId, dirPath, state FROM pathNodes${

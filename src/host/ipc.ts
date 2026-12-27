@@ -13,9 +13,8 @@
  * - 通道形状**两类**：请求/响应（`IpcContracts`，统一信封）与单向（`IpcSendContracts`，
  *   仅"手势内必须同步发起"的原生拖动用，无回程——见该类型上的说明）。
  *
- * v0 范围：已落地的应用层用例全覆盖。明确**不进**契约（旧 UI 对应处置灰）：
- * config、插件调用、条目 readText 之外的 openWithSystem、
- * 标签关联语义、扫描进度事件（事件面随 D6 落地）。
+ * v0 范围：已落地的应用层用例及插件安装位全覆盖。明确**不进**契约（旧 UI 对应处置灰）：
+ * config 宿主持久化、条目 readText 之外的 openWithSystem、标签关联语义、扫描进度事件（事件面属远期）。
  * 缩略图（thumbnail.save）为派生小图通道：仅收视频 canvas 抓帧 JPEG（≤2MiB），非原媒体字节。
  * dialog.pickDirectory = 原生目录选择（仅此一个 dialog 端点，不开通用口子）。
  */

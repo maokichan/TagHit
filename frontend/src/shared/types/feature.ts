@@ -21,7 +21,7 @@ export type MountPoint =
   | 'statusBar'          // v2 预留
   | 'grid'               // v2 预留（网格内贡献）
 
-/** 信任层：official = 构建期直连；contributed = 运行期 loader（权限门/独立生命周期，未落地）。 */
+/** 信任层：official = 构建期直连；contributed = 运行期 loader（启停/卸载独立生命周期已落地，surfaces 权限门待补）。 */
 export type FeatureSource = 'official' | 'contributed'
 
 export interface SettingOption {
@@ -30,8 +30,8 @@ export interface SettingOption {
 }
 
 /**
- * 用户可配置项：key 是**组件内** key（存储归属裁决前由 ui store 人肉路由，
- * 三方接入前需落 `featureId:key` 命名空间化——DECISIONS 待裁决项）。
+ * 用户可配置项：key 是**组件内** key（config 仓已按 `featureId:key` 命名空间持久化；
+ * 迁宿主持久化后键形状保持不变）。
  */
 export interface SettingSchema {
   key: string

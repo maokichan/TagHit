@@ -10,6 +10,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '@shared/api'
 import type { Id, ItemContext, ItemWindowResult } from '@shared/contract'
 import { toItemView, type ItemView } from '../lib/viewModel'
+import { createSeqGuard } from '../lib/asyncGuard'
 import { taghitFileUrl } from '../lib/media'
 import { useTabStore, type ItemTab } from '../stores/tab'
 import { itemRoute, resolveItemContext } from '../features/tabs'
@@ -127,13 +128,19 @@ function toggleEdit(): void {
   tab.editing = !tab.editing
 }
 
+const itemGuard = createSeqGuard()
+
 async function load(): Promise<void> {
+  const seq = itemGuard.next()
+  const targetId = props.id
   error.value = ''
   try {
-    const hits = await api.items.query({ ids: [props.id] })
+    const hits = await api.items.query({ ids: [targetId] })
+    if (!itemGuard.isCurrent(seq)) return
     item.value = hits.length ? toItemView(hits[0]) : null
     if (!item.value) error.value = t('itemDetail.missing')
   } catch (e) {
+    if (!itemGuard.isCurrent(seq)) return
     item.value = null
     error.value = e instanceof Error ? e.message : String(e)
   }
@@ -155,10 +162,13 @@ async function toggleTag(tagId: Id): Promise<void> {
 }
 
 let disposeNav: (() => void) | null = null
+let disposed = false
 
 onMounted(async () => {
   // 条目与顺序窗口并行取（翻页路径同理）：串行要过两趟 IPC，白等一截
   await Promise.all([load(), loadWindow()])
+  // 加载期间已卸载，不得覆盖新详情页的导航桥。
+  if (disposed) return
   // 翻页是命令（快捷键 = 命令注册表的视图）：实现在这里，登记到桥供命令调用
   disposeNav = registerDetailNav({
     prev: () => go(prev.value),
@@ -171,6 +181,9 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  itemGuard.invalidate()
+  winSeq++
   disposeNav?.()
   disposeNav = null
 })

@@ -5,7 +5,7 @@ import { toItemView, type ItemView } from '../lib/viewModel'
 import { extensionsFor, FILTERABLE_MEDIA_TYPES, type FilterableMediaType } from '../lib/mediaTypes'
 import type { SelectIntent } from '../features/selection'
 import { showToast } from '../features/services/dialog'
-import type { Id, ItemContext, ItemsQuery, ScanSummary } from '@shared/contract'
+import type { Id, ItemsQuery, ScanSummary } from '@shared/contract'
 
 const PAGE_SIZE = 120
 
@@ -86,16 +86,7 @@ export const useItemStore = defineStore('item', () => {
   }
 
   function buildQuery(offset: number): ItemsQuery {
-    const query: ItemsQuery = { limit: PAGE_SIZE, offset }
-    if (filter.value.tagIds.length) query.withAllTags = [...filter.value.tagIds]
-    if (filter.value.excludedTagIds.length) query.withoutAnyTag = [...filter.value.excludedTagIds]
-    if (filter.value.keyword) query.titleContains = filter.value.keyword
-    if (scopeDirPath.value != null) query.underDirPath = scopeDirPath.value
-    if (filter.value.mediaTypes.length) query.extensions = extensionsFor(filter.value.mediaTypes)
-    if (filter.value.untaggedOnly) query.withoutTags = true
-    query.order = sortBy.value
-    query.orderDir = sortDir.value
-    return query
+    return { ...orderContext(), limit: PAGE_SIZE, offset }
   }
 
   function toggleSortDir(): void {
@@ -112,10 +103,11 @@ export const useItemStore = defineStore('item', () => {
     loading.value = true
     loadError.value = null
     try {
-      // 换了工作区 → 多选集与"选中条目"属于上一个视图，先清掉：
-      // 否则信息面板会继续显示别的库的条目，从那里打开详情还会得到一个不属于本视图的序列
+      // 换了工作区 → 多选集、"选中条目"与目录范围均属于上一个视图，先清掉：
+      // 否则信息面板会继续显示别的库的条目，且新库查询会误带旧库的 underDirPath 过滤
       if (viewWorkspaceId.value !== workspaceId) {
         clearSelection()
+        scopeDirPath.value = null
         viewWorkspaceId.value = workspaceId
       }
       const sig = viewSignature() // 签名在查询前取：描述"这批数据是什么条件下取的"
@@ -406,11 +398,11 @@ export const useItemStore = defineStore('item', () => {
 
   /**
    * 当前视图的**顺序上下文**（打开详情页时固化到标签项）：详情页的"上一张 / 下一张"沿它走。
-   * 与 buildQuery 同源——少的只有工作区（由调用方给）与分页（分页不进上下文：
-   * 序列是全量、翻页自己会跨页取）。
+   * buildQuery 复用这里的条件；工作区由调用方给，分页不进上下文：
+   * 序列是全量，翻页自己会跨页取。
    */
-  function orderContext(): Omit<ItemContext, 'workspaceId' | 'radius'> {
-    const ctx: Omit<ItemContext, 'workspaceId' | 'radius'> = {
+  function orderContext(): Omit<ItemsQuery, 'limit' | 'offset'> {
+    const ctx: Omit<ItemsQuery, 'limit' | 'offset'> = {
       order: sortBy.value,
       orderDir: sortDir.value
     }

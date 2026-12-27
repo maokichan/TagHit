@@ -8,12 +8,13 @@
  * 解析为对应标签主页的站内链接（解析不到保持原样）；外链经宿主转系统浏览器。
  * 编辑就地完成（正文 textarea + 链接行编辑），保存走 tags.setProfile（null = 清除）。
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Plus, Trash2, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import MarkdownIt from 'markdown-it'
 import { api } from '@shared/api'
 import type { Id, TagProfile } from '@shared/contract'
+import { createSeqGuard } from '../lib/asyncGuard'
 import { useTagStore } from '../stores/tag'
 import { useTabStore, type TagTab } from '../stores/tab'
 import { openTagTab } from '../features/tabs'
@@ -53,42 +54,52 @@ const countText = (n: number | undefined): string | number =>
 // ---- 共现邻居（工作区成员口径；无工作区上下文不显示） -------------------------
 const cooccur = ref<Array<{ id: Id; name: string; together: number }>>([])
 
+const loadGuard = createSeqGuard()
+
 async function load(): Promise<void> {
+  const seq = loadGuard.next()
+  const targetId = props.id
+  const workspaceId = wsId.value
   error.value = null
   loaded.value = false
   try {
     await Promise.all([tagStore.refreshAll(), tagStore.refreshDimensions()])
-    const [p, allStats] = await Promise.all([api.tags.getProfile(props.id), api.tags.stats()])
+    if (!loadGuard.isCurrent(seq)) return
+    const [p, allStats] = await Promise.all([api.tags.getProfile(targetId), api.tags.stats()])
+    if (!loadGuard.isCurrent(seq)) return
     profile.value = p
-    statsRow.value = allStats.find((s) => s.tagId === props.id) ?? null
+    statsRow.value = allStats.find((s) => s.tagId === targetId) ?? null
     const [groups, memberships] = await Promise.all([api.groups.list(), api.groups.memberships()])
+    if (!loadGuard.isCurrent(seq)) return
     const nameOf = new Map(groups.map((g) => [g.id, g.name]))
     groupNames.value = memberships
-      .filter((m) => m.tagId === props.id)
+      .filter((m) => m.tagId === targetId)
       .map((m) => nameOf.get(m.groupId))
       .filter((n): n is string => n != null)
-    if (wsId.value != null) await loadCooccur(wsId.value)
+    if (workspaceId != null) await loadCooccur(workspaceId, targetId, seq)
+    if (!loadGuard.isCurrent(seq)) return
     if (tag.value == null) error.value = t('tagProfile.missing')
   } catch (e) {
-    error.value = message(e)
+    if (loadGuard.isCurrent(seq)) error.value = message(e)
   } finally {
-    loaded.value = true
+    if (loadGuard.isCurrent(seq)) loaded.value = true
   }
 }
 
-async function loadCooccur(workspaceId: Id): Promise<void> {
+async function loadCooccur(workspaceId: Id, targetId: Id, seq: number): Promise<void> {
   cooccur.value = []
   try {
     const pairs = await api.tags.pairStats({ workspaceId, kind: 'cooccur', limit: 100 })
+    if (!loadGuard.isCurrent(seq)) return
     cooccur.value = pairs
-      .filter((r) => r.a === props.id || r.b === props.id)
+      .filter((r) => r.a === targetId || r.b === targetId)
       .map((r) => {
-        const other = r.a === props.id ? r.b : r.a
+        const other = r.a === targetId ? r.b : r.a
         return { id: other, name: tagStore.byId(other)?.name ?? other, together: r.together }
       })
       .slice(0, 8)
   } catch {
-    cooccur.value = [] // 共现是增强信息：取不到就空着，不是失败现场
+    if (loadGuard.isCurrent(seq)) cooccur.value = [] // 共现是增强信息：取不到就空着，不是失败现场
   }
 }
 
@@ -101,6 +112,11 @@ watch(
   }
 )
 onMounted(() => void load())
+let disposed = false
+onBeforeUnmount(() => {
+  disposed = true
+  loadGuard.invalidate()
+})
 
 function openNeighbor(t: { id: Id; name: string }): void {
   openTagTab(t.id, t.name, wsId.value)
@@ -172,16 +188,18 @@ async function saveEdit(): Promise<void> {
   const body = draftBody.value.trim() === '' ? null : draftBody.value
   const next: TagProfile | null =
     body == null && links.length === 0 ? null : { schemaVersion: 1, body, links }
+  const targetId = props.id
   saving.value = true
   editError.value = null
   try {
-    await api.tags.setProfile(props.id, next)
+    await api.tags.setProfile(targetId, next)
+    if (disposed || props.id !== targetId) return
     profile.value = next
     editing.value = false
   } catch (e) {
-    editError.value = message(e)
+    if (!disposed && props.id === targetId) editError.value = message(e)
   } finally {
-    saving.value = false
+    if (!disposed && props.id === targetId) saving.value = false
   }
 }
 

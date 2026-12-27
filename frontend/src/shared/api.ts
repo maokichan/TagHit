@@ -300,7 +300,7 @@ export const api = {
     }
   },
   fs: {
-    /** 真实文件改名/移动（路径闸门 = 来源根）；库随动由调用方重扫（contentHash 认领）收敛。 */
+    /** 真实文件改名/移动（路径闸门 = 来源根）；应用内操作直改库（条目/节点行同事务重定基，不靠重扫），应用外改动才由重扫收敛。 */
     async move(workspaceId: Id, from: string, toDir: string, newName?: string): Promise<{ to: string }> {
       return unwrap(await bridge().moveFsEntry({ workspaceId, from, toDir, newName: newName ?? null }))
     },
