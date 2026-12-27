@@ -60,10 +60,11 @@ type Row = Record<string, unknown>
 /**
  * schema 版本（`PRAGMA user_version`）。0 = 无版本位的旧库或新库，
  * 1 = items 三个派生列（width/height/previewUri）齐备，2 = 维度（dimensions 表 + tags.dimensionId 列），
- * 3 = 性能索引（createdAt/kind+status/attachments.tagId）。
+ * 3 = 性能索引（createdAt/kind+status/attachments.tagId），
+ * 4 = 核心元数据扩展（fileCreatedAt/mediaCreatedAt/duration + 排序索引）。
  * 加列/改表一律走 migrate() 的版本化步骤，不再靠"构造时吞异常"隐式演进。
  */
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 
 /** 同步 SQLite 驱动最小接口：node:sqlite DatabaseSync 与 better-sqlite3 Database 均满足。 */
 export interface SyncSqlite {
@@ -143,6 +144,9 @@ function toItem(row: Row): Item {
     contentHash: (row.contentHash as string | null) ?? null,
     size: row.size == null ? null : Number(row.size),
     fileModifiedAt: (row.fileModifiedAt as string | null) ?? null,
+    fileCreatedAt: (row.fileCreatedAt as string | null) ?? null,
+    mediaCreatedAt: (row.mediaCreatedAt as string | null) ?? null,
+    duration: row.duration == null ? null : Number(row.duration),
     status: (row.status as ItemStatus) ?? 'active',
     createdAt: row.createdAt as string,
     width: row.width == null ? null : Number(row.width),
@@ -201,6 +205,9 @@ CREATE TABLE IF NOT EXISTS items (
   contentHash TEXT,
   size INTEGER,
   fileModifiedAt TEXT,
+  fileCreatedAt TEXT,
+  mediaCreatedAt TEXT,
+  duration REAL,
   status TEXT CHECK (status IN ('active','missing')),
   createdAt TEXT NOT NULL,
   width INTEGER,
@@ -282,8 +289,12 @@ CREATE TABLE IF NOT EXISTS groupMembers (
 -- 按路径取条目（扫描快照/目录范围）与按内容哈希取同内容条目（认领/缩略图共享）
 CREATE INDEX IF NOT EXISTS ix_items_sourceUri ON items (sourceUri);
 CREATE INDEX IF NOT EXISTS ix_items_contentHash ON items (contentHash);
--- 常用默认排序与过滤索引、标签反查索引（v3 性能补齐）
+-- 常用默认排序与过滤索引、标签反查索引（v3/v4 性能补齐）
 CREATE INDEX IF NOT EXISTS ix_items_createdAt ON items (createdAt, id);
+CREATE INDEX IF NOT EXISTS ix_items_fileModifiedAt ON items (fileModifiedAt, id);
+CREATE INDEX IF NOT EXISTS ix_items_fileCreatedAt ON items (fileCreatedAt, id);
+CREATE INDEX IF NOT EXISTS ix_items_mediaCreatedAt ON items (mediaCreatedAt, id);
+CREATE INDEX IF NOT EXISTS ix_items_size ON items (size, id);
 CREATE INDEX IF NOT EXISTS ix_items_kind_status ON items (kind, status);
 CREATE INDEX IF NOT EXISTS ix_attachments_tagId ON attachments (tagId, itemId);
 `
@@ -336,6 +347,26 @@ export class SqliteStore implements Store {
         CREATE INDEX IF NOT EXISTS ix_items_createdAt ON items (createdAt, id);
         CREATE INDEX IF NOT EXISTS ix_items_kind_status ON items (kind, status);
         CREATE INDEX IF NOT EXISTS ix_attachments_tagId ON attachments (tagId, itemId);
+      `)
+    }
+    if (from < 4) {
+      // v4：核心元数据扩展（fileCreatedAt / mediaCreatedAt / duration + 排序索引）
+      const itemCols = new Set(
+        (this.all('PRAGMA table_info(items)', []) as Row[]).map((r) => String(r.name))
+      )
+      const metaCols: Array<[string, string]> = [
+        ['fileCreatedAt', 'fileCreatedAt TEXT'],
+        ['mediaCreatedAt', 'mediaCreatedAt TEXT'],
+        ['duration', 'duration REAL'],
+      ]
+      for (const [name, ddl] of metaCols) {
+        if (!itemCols.has(name)) this.db.exec(`ALTER TABLE items ADD COLUMN ${ddl}`)
+      }
+      this.db.exec(`
+        CREATE INDEX IF NOT EXISTS ix_items_fileModifiedAt ON items (fileModifiedAt, id);
+        CREATE INDEX IF NOT EXISTS ix_items_fileCreatedAt ON items (fileCreatedAt, id);
+        CREATE INDEX IF NOT EXISTS ix_items_mediaCreatedAt ON items (mediaCreatedAt, id);
+        CREATE INDEX IF NOT EXISTS ix_items_size ON items (size, id);
       `)
     }
     this.db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
@@ -534,7 +565,7 @@ export class SqliteStore implements Store {
     if (this.idExists('items', item.id)) throw conflict(`条目 id 重复：${item.id}`)
     if (item.kind === 'file') {
       this.run(
-        'INSERT INTO items (id, kind, title, sourceUri, contentHash, size, fileModifiedAt, status, createdAt, width, height, previewUri) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO items (id, kind, title, sourceUri, contentHash, size, fileModifiedAt, fileCreatedAt, mediaCreatedAt, duration, status, createdAt, width, height, previewUri) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         [
           item.id,
           'file',
@@ -543,6 +574,9 @@ export class SqliteStore implements Store {
           item.contentHash,
           item.size,
           item.fileModifiedAt,
+          item.fileCreatedAt ?? null,
+          item.mediaCreatedAt ?? null,
+          item.duration ?? null,
           item.status,
           item.createdAt,
           item.width ?? null,
@@ -570,12 +604,15 @@ export class SqliteStore implements Store {
       contentHash?: string | null
       size?: number | null
       fileModifiedAt?: string | null
+      fileCreatedAt?: string | null
+      mediaCreatedAt?: string | null
+      duration?: number | null
       width?: number | null
       height?: number | null
       previewUri?: string | null
     }
   ): Promise<void> {
-    // 自立原子性（审计 #5 小项）：patch 至多 8 条 UPDATE，包内部事务——
+    // 自立原子性（审计 #5 小项）：patch 至多 11 条 UPDATE，包内部事务——
     // 外显事务内（depth>0）直执行，顶层调用时不再依赖「驱动同步所以天然原子」的隐式前提
     this.inTx(() => {
       const row = this.get('SELECT * FROM items WHERE id = ?', [id])
@@ -588,6 +625,15 @@ export class SqliteStore implements Store {
         if (patch.size !== undefined) this.run('UPDATE items SET size = ? WHERE id = ?', [patch.size, id])
         if (patch.fileModifiedAt !== undefined) {
           this.run('UPDATE items SET fileModifiedAt = ? WHERE id = ?', [patch.fileModifiedAt, id])
+        }
+        if (patch.fileCreatedAt !== undefined) {
+          this.run('UPDATE items SET fileCreatedAt = ? WHERE id = ?', [patch.fileCreatedAt, id])
+        }
+        if (patch.mediaCreatedAt !== undefined) {
+          this.run('UPDATE items SET mediaCreatedAt = ? WHERE id = ?', [patch.mediaCreatedAt, id])
+        }
+        if (patch.duration !== undefined) {
+          this.run('UPDATE items SET duration = ? WHERE id = ?', [patch.duration, id])
         }
         if (patch.width !== undefined) this.run('UPDATE items SET width = ? WHERE id = ?', [patch.width, id])
         if (patch.height !== undefined) this.run('UPDATE items SET height = ? WHERE id = ?', [patch.height, id])
@@ -711,11 +757,26 @@ export class SqliteStore implements Store {
 
   /** ORDER BY 表达式（`sourceUri` 对 anchor 取空串参与排序；与 memory 的 orderValue 同解）。 */
   private static orderExpr(order: ItemOrderField): string {
-    return order === 'title'
-      ? 'i.title'
-      : order === 'sourceUri'
-        ? "CASE WHEN i.kind = 'file' THEN i.sourceUri ELSE '' END"
-        : 'i.createdAt'
+    switch (order) {
+      case 'title':
+        return 'i.title'
+      case 'sourceUri':
+        return "CASE WHEN i.kind = 'file' THEN i.sourceUri ELSE '' END"
+      case 'fileModifiedAt':
+        return "CASE WHEN i.kind = 'file' THEN COALESCE(i.fileModifiedAt, '') ELSE '' END"
+      case 'fileCreatedAt':
+        return "CASE WHEN i.kind = 'file' THEN COALESCE(i.fileCreatedAt, '') ELSE '' END"
+      case 'mediaCreatedAt':
+        return "CASE WHEN i.kind = 'file' THEN COALESCE(i.mediaCreatedAt, '') ELSE '' END"
+      case 'size':
+        return "CASE WHEN i.kind = 'file' THEN COALESCE(i.size, -1) ELSE -1 END"
+      case 'resolution':
+        return "CASE WHEN i.kind = 'file' THEN (COALESCE(i.width, 0) * COALESCE(i.height, 0)) ELSE -1 END"
+      case 'duration':
+        return "CASE WHEN i.kind = 'file' THEN COALESCE(i.duration, -1) ELSE -1 END"
+      default:
+        return 'i.createdAt'
+    }
   }
 
   /** 顺序上下文下的**全部**命中 id（不含分页）——窗口定位（itemWindow）用。 */

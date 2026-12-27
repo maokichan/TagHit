@@ -30,6 +30,7 @@ declare module 'node:fs/promises' {
   ): Promise<{
     size: number
     mtimeMs: number
+    birthtimeMs?: number
     isFile(): boolean
     isDirectory(): boolean
   }>

@@ -15,6 +15,12 @@ export interface FileItem {
   contentHash: string | null
   size: number | null
   fileModifiedAt: string | null
+  /** 磁盘创建时间（ISO-8601）；文件系统不支持或不可用时缺省。 */
+  fileCreatedAt?: string | null
+  /** 媒体内嵌生成时间（图片 EXIF 拍摄时间 / 视频录制时间 / 音频发行日期）。 */
+  mediaCreatedAt?: string | null
+  /** 媒体时长（秒，音视频适用）。 */
+  duration?: number | null
   status: ItemStatus
   createdAt: string
   /** 媒体固有尺寸（像素）。图片在扫描时从文件头解析；视频运行时抓帧时解析；未解析/不适用 → 缺省。 */

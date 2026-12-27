@@ -122,7 +122,16 @@ export interface TagPairStat {
   bCount: number
 }
 
-export type ItemOrderField = 'createdAt' | 'title' | 'sourceUri'
+export type ItemOrderField =
+  | 'createdAt'
+  | 'title'
+  | 'sourceUri'
+  | 'fileModifiedAt'
+  | 'fileCreatedAt'
+  | 'mediaCreatedAt'
+  | 'size'
+  | 'resolution'
+  | 'duration'
 
 export interface ItemsQuery {
   ids?: Id[]
@@ -294,6 +303,9 @@ export interface Store {
       contentHash?: string | null
       size?: number | null
       fileModifiedAt?: string | null
+      fileCreatedAt?: string | null
+      mediaCreatedAt?: string | null
+      duration?: number | null
       width?: number | null
       height?: number | null
       previewUri?: string | null

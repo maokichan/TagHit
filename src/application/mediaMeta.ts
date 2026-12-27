@@ -116,3 +116,108 @@ export function parseImageSize(head: Uint8Array): MediaSize | null {
     return null
   }
 }
+
+function normalizeExifDate(raw: string): string | null {
+  const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(raw.trim())
+  if (!m) return null
+  if (m[1] === '0000') return null
+  return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`
+}
+
+function readAscii(b: Uint8Array, start: number, count: number): string {
+  if (start < 0 || start + count > b.length) return ''
+  let s = ''
+  for (let i = 0; i < count; i++) {
+    const ch = b[start + i]
+    if (ch === 0) break
+    s += String.fromCharCode(ch)
+  }
+  return s
+}
+
+function findExifDateInIfd(
+  b: Uint8Array,
+  tiffStart: number,
+  ifdOffset: number,
+  le: boolean
+): { original: string | null; digitized: string | null; dateTime: string | null; exifSubIfd: number | null } {
+  const u16 = (o: number): number => (le ? u16le(b, o) : u16be(b, o))
+  const u32 = (o: number): number =>
+    le
+      ? u32le(b, o)
+      : b[o] * 0x1000000 + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3]
+
+  const base = tiffStart + ifdOffset
+  if (base + 2 > b.length) return { original: null, digitized: null, dateTime: null, exifSubIfd: null }
+  const count = u16(base)
+  let original: string | null = null
+  let digitized: string | null = null
+  let dateTime: string | null = null
+  let exifSubIfd: number | null = null
+
+  for (let i = 0; i < count; i++) {
+    const entry = base + 2 + i * 12
+    if (entry + 12 > b.length) break
+    const tag = u16(entry)
+    const type = u16(entry + 2)
+    const valueCount = u32(entry + 4)
+    const valueOffset = u32(entry + 8)
+    if (tag === 0x8769 && (type === 4 || type === 9)) {
+      exifSubIfd = valueOffset
+    } else if (type === 2 && valueCount >= 19 && (tag === 0x9003 || tag === 0x9004 || tag === 0x0132)) {
+      const strPos = valueCount <= 4 ? entry + 8 : tiffStart + valueOffset
+      const parsed = normalizeExifDate(readAscii(b, strPos, Math.min(valueCount, 32)))
+      if (parsed != null) {
+        if (tag === 0x9003) original = parsed
+        else if (tag === 0x9004) digitized = parsed
+        else dateTime = parsed
+      }
+    }
+  }
+  return { original, digitized, dateTime, exifSubIfd }
+}
+
+/** 从文件头字节解析图片拍摄时间（JPEG APP1 EXIF）；无法识别 → null。 */
+export function parseImageCreatedAt(head: Uint8Array): string | null {
+  try {
+    if (head.length < 16 || head[0] !== 0xff || head[1] !== 0xd8) return null
+    let o = 2
+    while (o + 4 < head.length) {
+      if (head[o] !== 0xff) {
+        o++
+        continue
+      }
+      const marker = head[o + 1]
+      if (marker === 0xda || marker === 0xd9) break
+      if (marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+        o += 2
+        continue
+      }
+      const len = u16be(head, o + 2)
+      if (len < 2) break
+      if (marker === 0xe1 && o + 10 < head.length && readAscii(head, o + 4, 4) === 'Exif') {
+        const tiffStart = o + 10
+        if (tiffStart + 8 > head.length) return null
+        const byteOrder = readAscii(head, tiffStart, 2)
+        if (byteOrder !== 'II' && byteOrder !== 'MM') return null
+        const le = byteOrder === 'II'
+        const ifd0Offset = le
+          ? u32le(head, tiffStart + 4)
+          : head[tiffStart + 4] * 0x1000000 +
+            (head[tiffStart + 5] << 16) +
+            (head[tiffStart + 6] << 8) +
+            head[tiffStart + 7]
+        const ifd0 = findExifDateInIfd(head, tiffStart, ifd0Offset, le)
+        if (ifd0.exifSubIfd != null) {
+          const sub = findExifDateInIfd(head, tiffStart, ifd0.exifSubIfd, le)
+          if (sub.original ?? sub.digitized) return sub.original ?? sub.digitized
+        }
+        return ifd0.original ?? ifd0.digitized ?? ifd0.dateTime
+      }
+      o += 2 + len
+    }
+    return null
+  } catch {
+    return null
+  }
+}

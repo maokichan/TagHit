@@ -65,10 +65,11 @@ export class NodeFileSystem implements FileSystem {
   async stat(path: string): Promise<FsStat> {
     try {
       const st = await stat(path)
+      const birthtime = st.birthtimeMs != null && st.birthtimeMs > 0 ? toIso(st.birthtimeMs) : undefined
       if (st.isFile()) {
-        return { status: 'exists', kind: 'file', size: st.size, modifiedAt: toIso(st.mtimeMs) }
+        return { status: 'exists', kind: 'file', size: st.size, modifiedAt: toIso(st.mtimeMs), birthtime }
       }
-      return { status: 'exists', kind: 'dir', modifiedAt: toIso(st.mtimeMs) }
+      return { status: 'exists', kind: 'dir', modifiedAt: toIso(st.mtimeMs), birthtime }
     } catch (e) {
       // 三态分流：ENOENT = 确证不存在；其余（EPERM/EIO/锁定/网络抖动）= 读不到、存否不可判定
       // ——读不到 ≠ 已消失（D24），消失判定据此把 unreadable 退出判定，绝不误删

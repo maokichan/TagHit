@@ -33,6 +33,8 @@ export interface FsStat {
   size?: number
   /** 文件修改时间，ISO-8601（供条目 fileModifiedAt 用）。 */
   modifiedAt?: string
+  /** 文件创建时间，ISO-8601（供条目 fileCreatedAt 用）。 */
+  birthtime?: string
 }
 
 export interface FileSystem {

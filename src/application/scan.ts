@@ -30,7 +30,7 @@ import type { FileItem, Id, NodeState } from '../domain/index.ts'
 import type { FileSystem, FsStat, Store } from '../ports/index.ts'
 import type { AppServices } from './services.ts'
 import { basename, isUnderDir } from './paths.ts'
-import { isImageFile, parseImageSize } from './mediaMeta.ts'
+import { isImageFile, parseImageCreatedAt, parseImageSize } from './mediaMeta.ts'
 import { deleteItemIn } from './cascade.ts'
 
 export type MissingPolicy = 'keep' | 'discard'
@@ -69,7 +69,16 @@ export interface ScanSummary {
 
 /** 单文件事实采集结果：正常 / 采集期间已消失 / 读不到（IO 失败）。 */
 type FileFacts =
-  | { kind: 'ok'; hash: string; size: number | null; modifiedAt: string | null; width: number | null; height: number | null }
+  | {
+      kind: 'ok'
+      hash: string
+      size: number | null
+      modifiedAt: string | null
+      fileCreatedAt: string | null
+      mediaCreatedAt: string | null
+      width: number | null
+      height: number | null
+    }
   | { kind: 'gone' }
   | { kind: 'unreadable'; message: string }
 
@@ -133,15 +142,26 @@ async function readFileFacts(fs: FileSystem, path: string): Promise<FileFacts> {
     if (stat.status === 'absent') return { kind: 'gone' }
     if (stat.status === 'unreadable') return { kind: 'unreadable', message: stat.message ?? '未知原因' }
     const hash = await fs.hash(path)
-    // 图片：读文件头解析固有尺寸（老版 image-size 的零依赖替代；失败 → null 缺省）
-    const dims = isImageFile(basename(path)) ? parseImageSize(await fs.readHead(path, 65536)) : null
+    // 图片：读文件头解析固有尺寸与 EXIF 拍摄时间（失败 → null 缺省）
+    let width: number | null = null
+    let height: number | null = null
+    let mediaCreatedAt: string | null = null
+    if (isImageFile(basename(path))) {
+      const head = await fs.readHead(path, 65536)
+      const dims = parseImageSize(head)
+      width = dims?.width ?? null
+      height = dims?.height ?? null
+      mediaCreatedAt = parseImageCreatedAt(head)
+    }
     return {
       kind: 'ok',
       hash,
       size: stat.size ?? null,
       modifiedAt: stat.modifiedAt ?? null,
-      width: dims?.width ?? null,
-      height: dims?.height ?? null,
+      fileCreatedAt: stat.birthtime ?? null,
+      mediaCreatedAt,
+      width,
+      height,
     }
   } catch (error) {
     return { kind: 'unreadable', message: error instanceof Error ? error.message : String(error) }
@@ -245,7 +265,7 @@ export async function scanWorkspace(
           console.warn(`[scan] 文件不可读，本次跳过：${path}（${facts.message}）`)
           continue
         }
-        const { hash, size, modifiedAt, width, height } = facts
+        const { hash, size, modifiedAt, fileCreatedAt, mediaCreatedAt, width, height } = facts
         const existing = itemByUri.get(path)
         if (!existing) {
           // 认领（移动语义）：新路径与某条目同内容、且其旧路径确已不在磁盘 →
@@ -260,6 +280,8 @@ export async function scanWorkspace(
               contentHash: hash,
               size,
               fileModifiedAt: modifiedAt,
+              fileCreatedAt,
+              mediaCreatedAt,
               width,
               height,
             })
@@ -273,6 +295,8 @@ export async function scanWorkspace(
               contentHash: hash,
               size,
               fileModifiedAt: modifiedAt,
+              fileCreatedAt,
+              mediaCreatedAt,
               status: 'active',
               createdAt: now,
               width,
@@ -287,6 +311,8 @@ export async function scanWorkspace(
             existing.contentHash !== hash ||
             existing.size !== size ||
             existing.fileModifiedAt !== modifiedAt ||
+            (existing.fileCreatedAt ?? null) !== fileCreatedAt ||
+            (existing.mediaCreatedAt ?? null) !== mediaCreatedAt ||
             (existing.width ?? null) !== width ||
             (existing.height ?? null) !== height
           if (changed) {
@@ -295,6 +321,8 @@ export async function scanWorkspace(
               contentHash: hash,
               size,
               fileModifiedAt: modifiedAt,
+              fileCreatedAt,
+              mediaCreatedAt,
               width,
               height,
             })

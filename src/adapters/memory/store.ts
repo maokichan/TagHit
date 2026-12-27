@@ -256,6 +256,9 @@ export class MemoryStore implements Store {
       contentHash?: string | null
       size?: number | null
       fileModifiedAt?: string | null
+      fileCreatedAt?: string | null
+      mediaCreatedAt?: string | null
+      duration?: number | null
       width?: number | null
       height?: number | null
       previewUri?: string | null
@@ -273,6 +276,9 @@ export class MemoryStore implements Store {
             ...(patch.contentHash !== undefined ? { contentHash: patch.contentHash } : {}),
             ...(patch.size !== undefined ? { size: patch.size } : {}),
             ...(patch.fileModifiedAt !== undefined ? { fileModifiedAt: patch.fileModifiedAt } : {}),
+            ...(patch.fileCreatedAt !== undefined ? { fileCreatedAt: patch.fileCreatedAt } : {}),
+            ...(patch.mediaCreatedAt !== undefined ? { mediaCreatedAt: patch.mediaCreatedAt } : {}),
+            ...(patch.duration !== undefined ? { duration: patch.duration } : {}),
             ...(patch.width !== undefined ? { width: patch.width } : {}),
             ...(patch.height !== undefined ? { height: patch.height } : {}),
             ...(patch.previewUri !== undefined ? { previewUri: patch.previewUri } : {}),
@@ -898,8 +904,20 @@ export function createMemoryStore(): Store {
   return new MemoryStore()
 }
 
-/** 按字段取排序值；anchor 条目无 sourceUri，取空串参与排序。 */
-function orderValue(item: Item, order: 'createdAt' | 'title' | 'sourceUri'): string {
+/** 按字段取排序值；anchor 条目缺省取空串或 -1，与 SQLite orderExpr 同解。 */
+function orderValue(
+  item: Item,
+  order:
+    | 'createdAt'
+    | 'title'
+    | 'sourceUri'
+    | 'fileModifiedAt'
+    | 'fileCreatedAt'
+    | 'mediaCreatedAt'
+    | 'size'
+    | 'resolution'
+    | 'duration'
+): string | number {
   switch (order) {
     case 'createdAt':
       return item.createdAt
@@ -907,5 +925,17 @@ function orderValue(item: Item, order: 'createdAt' | 'title' | 'sourceUri'): str
       return item.title
     case 'sourceUri':
       return item.kind === 'file' ? item.sourceUri : ''
+    case 'fileModifiedAt':
+      return item.kind === 'file' ? (item.fileModifiedAt ?? '') : ''
+    case 'fileCreatedAt':
+      return item.kind === 'file' ? (item.fileCreatedAt ?? '') : ''
+    case 'mediaCreatedAt':
+      return item.kind === 'file' ? (item.mediaCreatedAt ?? '') : ''
+    case 'size':
+      return item.kind === 'file' ? (item.size ?? -1) : -1
+    case 'resolution':
+      return item.kind === 'file' ? ((item.width ?? 0) * (item.height ?? 0)) : -1
+    case 'duration':
+      return item.kind === 'file' ? (item.duration ?? -1) : -1
   }
 }
