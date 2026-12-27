@@ -289,11 +289,9 @@ CREATE TABLE IF NOT EXISTS groupMembers (
 -- 按路径取条目（扫描快照/目录范围）与按内容哈希取同内容条目（认领/缩略图共享）
 CREATE INDEX IF NOT EXISTS ix_items_sourceUri ON items (sourceUri);
 CREATE INDEX IF NOT EXISTS ix_items_contentHash ON items (contentHash);
--- 常用默认排序与过滤索引、标签反查索引（v3/v4 性能补齐）
+-- 常用默认排序与过滤索引、标签反查索引（新增列上的索引在 migrate() 补列后创建，避免旧库缺列报错）
 CREATE INDEX IF NOT EXISTS ix_items_createdAt ON items (createdAt, id);
 CREATE INDEX IF NOT EXISTS ix_items_fileModifiedAt ON items (fileModifiedAt, id);
-CREATE INDEX IF NOT EXISTS ix_items_fileCreatedAt ON items (fileCreatedAt, id);
-CREATE INDEX IF NOT EXISTS ix_items_mediaCreatedAt ON items (mediaCreatedAt, id);
 CREATE INDEX IF NOT EXISTS ix_items_size ON items (size, id);
 CREATE INDEX IF NOT EXISTS ix_items_kind_status ON items (kind, status);
 CREATE INDEX IF NOT EXISTS ix_attachments_tagId ON attachments (tagId, itemId);
