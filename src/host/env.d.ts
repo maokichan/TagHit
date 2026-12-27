@@ -55,6 +55,15 @@ declare module 'electron' {
       ): void
       /** 窗口打开拦截：应用内不弹新窗口，http(s) 外链交系统浏览器（返回 deny）。 */
       setWindowOpenHandler(handler: (details: { url: string }) => { action: 'deny' | 'allow' }): void
+      /** 快捷键监听（F12 / Ctrl+Shift+I 切换开发者工具）。 */
+      on(
+        event: 'before-input-event',
+        listener: (
+          event: { preventDefault(): void },
+          input: { type: string; key: string; control: boolean; shift: boolean }
+        ) => void
+      ): void
+      toggleDevTools(): void
     }
   }
 

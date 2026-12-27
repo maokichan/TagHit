@@ -656,6 +656,14 @@ function createWindow(): void {
     if (url.startsWith('http://') || url.startsWith('https://')) void shell.openExternal(url)
     return { action: 'deny' }
   })
+  // 开发者工具快捷键（无应用菜单后默认快捷键失效，显式补回 F12 / Ctrl+Shift+I）
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return
+    if (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i')) {
+      win.webContents.toggleDevTools()
+      event.preventDefault()
+    }
+  })
   // 渲染层控制台转发：warning 以上打到主进程 stdout（渲染层早崩/黑屏的唯一诊断窗口）
   win.webContents.on('console-message', (_e, level, message, line, sourceId) => {
     if (level >= 2) {
