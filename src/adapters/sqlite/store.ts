@@ -59,10 +59,11 @@ type Row = Record<string, unknown>
 
 /**
  * schema 版本（`PRAGMA user_version`）。0 = 无版本位的旧库或新库，
- * 1 = items 三个派生列（width/height/previewUri）齐备，2 = 维度（dimensions 表 + tags.dimensionId 列）。
+ * 1 = items 三个派生列（width/height/previewUri）齐备，2 = 维度（dimensions 表 + tags.dimensionId 列），
+ * 3 = 性能索引（createdAt/kind+status/attachments.tagId）。
  * 加列/改表一律走 migrate() 的版本化步骤，不再靠"构造时吞异常"隐式演进。
  */
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 
 /** 同步 SQLite 驱动最小接口：node:sqlite DatabaseSync 与 better-sqlite3 Database 均满足。 */
 export interface SyncSqlite {
@@ -163,6 +164,10 @@ function* chunked<T>(items: readonly T[], size: number): Generator<T[]> {
 
 const SCHEMA = `
 PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+PRAGMA temp_store = MEMORY;
+PRAGMA cache_size = -16000;
 
 -- 维度（tag 的属性轴）：呈现顺序 order 由用户显式管理（reorder 全序排列）
 CREATE TABLE IF NOT EXISTS dimensions (
@@ -277,6 +282,10 @@ CREATE TABLE IF NOT EXISTS groupMembers (
 -- 按路径取条目（扫描快照/目录范围）与按内容哈希取同内容条目（认领/缩略图共享）
 CREATE INDEX IF NOT EXISTS ix_items_sourceUri ON items (sourceUri);
 CREATE INDEX IF NOT EXISTS ix_items_contentHash ON items (contentHash);
+-- 常用默认排序与过滤索引、标签反查索引（v3 性能补齐）
+CREATE INDEX IF NOT EXISTS ix_items_createdAt ON items (createdAt, id);
+CREATE INDEX IF NOT EXISTS ix_items_kind_status ON items (kind, status);
+CREATE INDEX IF NOT EXISTS ix_attachments_tagId ON attachments (tagId, itemId);
 `
 
 export class SqliteStore implements Store {
@@ -300,24 +309,34 @@ export class SqliteStore implements Store {
   private migrate(): void {
     const from = this.readSchemaVersion()
     if (from >= SCHEMA_VERSION) return
-    // v1：items 的派生列——v0.2.4 之前无 width/height，v0.2.9 之前无 previewUri
-    const present = new Set(
-      (this.all('PRAGMA table_info(items)', []) as Row[]).map((r) => String(r.name))
-    )
-    const wanted: Array<[string, string]> = [
-      ['width', 'width INTEGER'],
-      ['height', 'height INTEGER'],
-      ['previewUri', 'previewUri TEXT'],
-    ]
-    for (const [name, ddl] of wanted) {
-      if (!present.has(name)) this.db.exec(`ALTER TABLE items ADD COLUMN ${ddl}`)
+    if (from < 2) {
+      // v1：items 的派生列——v0.2.4 之前无 width/height，v0.2.9 之前无 previewUri
+      const present = new Set(
+        (this.all('PRAGMA table_info(items)', []) as Row[]).map((r) => String(r.name))
+      )
+      const wanted: Array<[string, string]> = [
+        ['width', 'width INTEGER'],
+        ['height', 'height INTEGER'],
+        ['previewUri', 'previewUri TEXT'],
+      ]
+      for (const [name, ddl] of wanted) {
+        if (!present.has(name)) this.db.exec(`ALTER TABLE items ADD COLUMN ${ddl}`)
+      }
+      // v2：维度（tag 的属性轴）——dimensions 表已随 SCHEMA 建齐（IF NOT EXISTS），旧库补 tags 列
+      const tagCols = new Set(
+        (this.all('PRAGMA table_info(tags)', []) as Row[]).map((r) => String(r.name))
+      )
+      if (!tagCols.has('dimensionId')) {
+        this.db.exec('ALTER TABLE tags ADD COLUMN dimensionId TEXT REFERENCES dimensions(id)')
+      }
     }
-    // v2：维度（tag 的属性轴）——dimensions 表已随 SCHEMA 建齐（IF NOT EXISTS），旧库补 tags 列
-    const tagCols = new Set(
-      (this.all('PRAGMA table_info(tags)', []) as Row[]).map((r) => String(r.name))
-    )
-    if (!tagCols.has('dimensionId')) {
-      this.db.exec('ALTER TABLE tags ADD COLUMN dimensionId TEXT REFERENCES dimensions(id)')
+    if (from < 3) {
+      // v3：性能索引补齐（兼容已建 v2 旧库）
+      this.db.exec(`
+        CREATE INDEX IF NOT EXISTS ix_items_createdAt ON items (createdAt, id);
+        CREATE INDEX IF NOT EXISTS ix_items_kind_status ON items (kind, status);
+        CREATE INDEX IF NOT EXISTS ix_attachments_tagId ON attachments (tagId, itemId);
+      `)
     }
     this.db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
   }

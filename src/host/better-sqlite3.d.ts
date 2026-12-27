@@ -9,7 +9,7 @@ declare module 'better-sqlite3' {
     all(...params: unknown[]): unknown[]
   }
   export default class Database {
-    constructor(path: string)
+    constructor(path: string, options?: { timeout?: number })
     exec(sql: string): this
     close(): void
     prepare(sql: string): Statement

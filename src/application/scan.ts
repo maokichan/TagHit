@@ -100,6 +100,29 @@ async function takeClaimable(
   return null
 }
 
+const SCAN_IO_CONCURRENCY = 12
+
+/** 按受控并发度执行异步映射，输出与输入严格保序。 */
+async function mapConcurrent<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  if (items.length === 0) return []
+  const results = new Array<R>(items.length)
+  let cursor = 0
+  const workerCount = Math.min(concurrency, items.length)
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const index = cursor++
+      if (index >= items.length) return
+      results[index] = await fn(items[index]!)
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
 /**
  * 采集单文件事实（stat + 内容签名 + 图片固有尺寸）。
  * 单点失败只影响该文件：消失 → gone（交给消失判定按策略处理）；IO 失败 → unreadable。
@@ -209,9 +232,11 @@ export async function scanWorkspace(
         visitedDirs.add(dir)
       }
 
-      // 阶段二：条目级 → 按 sourceUri 全局 upsert file 条目
-      for (const path of files) {
-        const facts = await readFileFacts(fs, path)
+      // 阶段二：并发采集文件事实后按原序 upsert file 条目（避免串行 IO 闲置多核与磁盘）
+      const fileFacts = await mapConcurrent(files, SCAN_IO_CONCURRENCY, (path) => readFileFacts(fs, path))
+      for (let i = 0; i < files.length; i++) {
+        const path = files[i]!
+        const facts = fileFacts[i]!
         if (facts.kind === 'gone') continue // 遍历与采集之间消失：交给下面的消失判定按策略处理
         if (facts.kind === 'unreadable') {
           // 单点故障不得让整次扫描失败（D24 同规则）
@@ -294,10 +319,16 @@ export async function scanWorkspace(
     // 不可读子树/文件内的条目不判定——读不到 ≠ 已消失，宁可留着让下次扫描再说）
     // 判定时刻的 stat 也走三态（D24 收口）：absent 才算消失；unreadable（walk 之后
     // 才变不可读——网络盘抖动/杀软锁定）退出判定，绝不误标 missing、更不误删。
+    const missingCandidates: Array<[string, FileItem]> = []
     for (const [uri, item] of itemByUri) {
       if (claimedIds.has(item.id)) continue
       if (underUnreadable(uri) || unreadableFiles.has(uri)) continue
-      const stat = await fs.stat(uri)
+      missingCandidates.push([uri, item])
+    }
+    const missingStats = await mapConcurrent(missingCandidates, SCAN_IO_CONCURRENCY, ([uri]) => fs.stat(uri))
+    for (let i = 0; i < missingCandidates.length; i++) {
+      const [uri, item] = missingCandidates[i]!
+      const stat = missingStats[i]!
       if (stat.status === 'exists') continue
       if (stat.status === 'unreadable') {
         summary.itemsUnjudged++

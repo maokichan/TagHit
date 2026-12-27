@@ -8,5 +8,5 @@ import Database from 'better-sqlite3'
 import type { SyncSqlite } from '../adapters/sqlite/index.ts'
 
 export function openSqlite(path: string): SyncSqlite {
-  return new Database(path)
+  return new Database(path, { timeout: 5000 })
 }
