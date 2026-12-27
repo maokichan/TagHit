@@ -33,8 +33,29 @@ declare module 'node:fs' {
   export function readFileSync(path: string, encoding: 'utf8'): string
   export function mkdirSync(path: string, options?: { recursive?: boolean }): void
   export function writeFileSync(path: string, data: string | Uint8Array): void
+  export function unlinkSync(path: string): void
+  export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void
+  export function readdirSync(
+    path: string,
+    options: { withFileTypes: true }
+  ): Array<{ name: string; isDirectory(): boolean }>
   /** 同步写文件描述符（1 = stdout）：--diagnose 提前退出时防管道输出截断（D45）。 */
   export function writeSync(fd: number, data: string): number
+}
+
+declare module 'node:os' {
+  export function tmpdir(): string
+}
+
+declare module 'node:child_process' {
+  export interface ChildProcess {
+    unref(): void
+  }
+  export function spawn(
+    command: string,
+    args: string[],
+    options?: { detached?: boolean; stdio?: 'ignore'; windowsHide?: boolean }
+  ): ChildProcess
 }
 
 declare module 'node:stream' {

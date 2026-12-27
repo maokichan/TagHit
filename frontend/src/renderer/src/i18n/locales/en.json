@@ -39,7 +39,11 @@
       "app": "App",
       "version": "Version",
       "positioning": "Positioning",
-      "positioningText": "Local content tagging and retrieval manager — tags instead of hierarchy, all data local, a single database file."
+      "positioningText": "Local content tagging and retrieval manager — tags instead of hierarchy, all data local, a single database file.",
+      "updateZip": "Import update package (.zip)",
+      "updating": "Verifying and extracting update package…",
+      "updateRestarting": "Update staged. Closing and restarting automatically…",
+      "updateHint": "No need to locate the install folder: pick a portable release zip to update in place (database and thumbnails are preserved)."
     }
   },
   "start": {

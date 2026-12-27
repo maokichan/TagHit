@@ -166,6 +166,8 @@ declare const process: {
   env: Record<string, string | undefined>
   platform: string
   argv: string[]
+  execPath: string
+  pid: number
   versions: { electron?: string }
   exit(code?: number): never
   /** TEMP 退出路径探针用（验证后撤）。 */

@@ -26,6 +26,7 @@
     "calibrate:fileops": "node ops/scripts/testRun.mjs calibrate-s38",
     "doctor": "node ops/scripts/testRun.mjs doctor",
     "pack": "node scripts/pack.mjs",
+    "release": "node scripts/release.mjs",
     "style": "npm --prefix frontend run style",
     "test:list": "node ops/scripts/testGuard.mjs list",
     "test:check": "node ops/scripts/testGuard.mjs check",

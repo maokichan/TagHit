@@ -300,6 +300,7 @@ src/host/   主进程装配：SQLite 存储 + 真时钟/UUID + 逐端点注册�
   - `'tags.setDimension'` ← ([{ tagId: Id; dimensionId: Id | null }]) → `null`
   - `'window.control'` ← ([action: WindowAction]) → `null`
   - `'window.isMaximized'` ← ([]) → `boolean`
+  - `'app.applyZipUpdate'` ← ([zipPath: string]) → `{ restarting: true }`
 - 单向端点（无回程，调用前渲染层预检）：
   - `'drag.start'` ← (?)
 

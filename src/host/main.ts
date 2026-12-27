@@ -21,6 +21,7 @@ import { openSqlite } from './sqliteDriver.ts'
 import { registerPrivilegedSchemes, registerTaghitFileProtocol } from './protocol.ts'
 import { invalidateAllowedRoots } from './pathGate.ts'
 import { startFileDrag } from './drag.ts'
+import { applyZipUpdate } from './appUpdater.ts'
 import { isAudioExt, readAudioMeta } from './media/audioMeta.ts'
 import { buildSnapshot, DiagnosticsEventLog, staticFacts } from './diagnostics.ts'
 import { TEXT_MAX_BYTES } from '../application/content.ts'
@@ -586,6 +587,16 @@ function registerHandlers(): void {
     const win = BrowserWindow.fromWebContents(_event.sender)
     return envelope(Promise.resolve(win?.isMaximized() ?? false))
   })
+  ipcMain.handle('app.applyZipUpdate', (_event, zipPath: string) =>
+    envelope(
+      applyZipUpdate(String(zipPath), {
+        isPackaged: app.isPackaged,
+        execPath: process.execPath,
+        pid: process.pid,
+        onQuit: () => app.quit(),
+      })
+    )
+  )
 
   // ---- 拖出应用（单向：原生拖动必须在 dragstart 手势内发起；见 ipc.ts 的 IpcSendContracts）----
   // 交付的路径由宿主查库 + 过白名单（与字节闸门同一条规则），渲染层交来的只有条目 id。

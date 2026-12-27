@@ -259,6 +259,9 @@ export interface IpcContracts {
   // ---- 窗口 window：壳级控制（无边框窗口的自绘控制键；主进程能力，非业务用例） ----
   'window.control': { args: [action: WindowAction]; result: null }
   'window.isMaximized': { args: []; result: boolean }
+
+  // ---- 应用更新 app：绿色便携包导入 .zip 原地替换重启 ----
+  'app.applyZipUpdate': { args: [zipPath: string]; result: { restarting: true } }
 }
 
 export type IpcKind = keyof IpcContracts
@@ -381,6 +384,7 @@ export interface TaghitRendererApi {
 
   windowControl(action: WindowAction): Promise<IpcResult<'window.control'>>
   isWindowMaximized(): Promise<IpcResult<'window.isMaximized'>>
+  applyZipUpdate(zipPath: string): Promise<IpcResult<'app.applyZipUpdate'>>
 
   /** 单向（无回程）：把选中的真实文件交给系统拖放；失败由渲染层预检提示，见 IpcSendContracts。 */
   startDrag(input: IpcSendArgs<'drag.start'>[0]): void

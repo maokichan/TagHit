@@ -39,7 +39,11 @@
       "app": "应用",
       "version": "版本",
       "positioning": "定位",
-      "positioningText": "本地内容标记与检索管理器——标签替代层级、数据全本地、单一数据库文件。"
+      "positioningText": "本地内容标记与检索管理器——标签替代层级、数据全本地、单一数据库文件。",
+      "updateZip": "导入更新包 (.zip)",
+      "updating": "正在校验并解压更新包…",
+      "updateRestarting": "更新已就绪，即将退出并自动重启…",
+      "updateHint": "无需定位安装目录：选择新版便携 zip 包即可原地覆盖升级（个人数据库与缩略图保留）。"
     }
   },
   "start": {

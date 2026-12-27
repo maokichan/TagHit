@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useUiStore } from '../stores/ui'
 import { useConfigStore } from '../stores/config'
 import SchemaControl from '../components/settings/SchemaControl.vue'
@@ -46,6 +47,37 @@ const locales = [
 
 /** 版本号：构建时注入（vite define ← 根 package.json），模板不吃 import.meta 故在此转交。 */
 const appVersion = import.meta.env.APP_VERSION
+
+const { t } = useI18n()
+const updating = ref(false)
+const updateMessage = ref('')
+const updateError = ref('')
+
+async function onImportZipUpdate(): Promise<void> {
+  const api = window.taghit
+  if (!api || updating.value) return
+  updateError.value = ''
+  updateMessage.value = ''
+  const picked = await api.pickZip()
+  if (!picked.ok) {
+    updateError.value = picked.error.message
+    return
+  }
+  if (!picked.data) return
+  updating.value = true
+  updateMessage.value = t('settings.about.updating')
+  try {
+    const res = await api.applyZipUpdate(picked.data)
+    if (!res.ok) {
+      updateError.value = res.error.message
+      updateMessage.value = ''
+      return
+    }
+    updateMessage.value = t('settings.about.updateRestarting')
+  } finally {
+    updating.value = false
+  }
+}
 </script>
 
 <template>
@@ -121,6 +153,16 @@ const appVersion = import.meta.env.APP_VERSION
             <dd>{{ $t('settings.about.positioningText') }}</dd>
           </div>
         </dl>
+        <div class="mt-4 pt-3 border-t border-[var(--border-soft)] space-y-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <button class="btn" :disabled="updating" @click="onImportZipUpdate">
+              {{ updating ? $t('settings.about.updating') : $t('settings.about.updateZip') }}
+            </button>
+            <span class="text-[12px] text-[var(--fg-dim)]">{{ $t('settings.about.updateHint') }}</span>
+          </div>
+          <p v-if="updateMessage" class="text-[12px] text-[var(--ok)]">{{ updateMessage }}</p>
+          <p v-if="updateError" class="text-[12px] text-[var(--danger)]">{{ updateError }}</p>
+        </div>
       </section>
     </div>
   </div>
