@@ -9,6 +9,7 @@ import { api } from '@shared/api'
 import type { Id } from '@shared/contract'
 import { useConfigStore } from '../../../stores/config'
 import { useTagStore } from '../../../stores/tag'
+import UiSelect from '../../../components/ui/UiSelect.vue'
 import { useTagsPage } from './useTagsPage'
 
 const tagStore = useTagStore()
@@ -89,16 +90,17 @@ function setPin(digit: number, tagId: string): void {
         <div v-else class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <label v-for="digit in 9" :key="digit" class="flex items-center gap-2 min-w-0">
             <span class="kbd w-6 shrink-0 text-center">{{ digit }}</span>
-            <select
-              class="input h-8 min-w-0 flex-1 py-0 text-[12px]"
-              :value="pins[digit - 1] ?? ''"
+            <UiSelect
+              class="min-w-0 flex-1"
+              :model-value="pins[digit - 1] ?? ''"
+              :options="[
+                { value: '', label: $t('tags.quickPin.unassigned') },
+                ...declaredTags.map((opt) => ({ value: opt.id, label: opt.name }))
+              ]"
               :disabled="page.pageBusy.value"
               :aria-label="$t('tags.quickPin.digitAria', { digit })"
-              @change="setPin(digit, ($event.target as HTMLSelectElement).value)"
-            >
-              <option value="">{{ $t('tags.quickPin.unassigned') }}</option>
-              <option v-for="opt in declaredTags" :key="opt.id" :value="opt.id">{{ opt.name }}</option>
-            </select>
+              @update:model-value="setPin(digit, $event)"
+            />
           </label>
         </div>
       </div>

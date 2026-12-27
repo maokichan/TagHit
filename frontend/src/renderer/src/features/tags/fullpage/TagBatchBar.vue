@@ -12,6 +12,7 @@ import { api } from '@shared/api'
 import type { Dimension, Id } from '@shared/contract'
 import { useTagStore } from '../../../stores/tag'
 import { confirmDialog } from '../../services/dialog'
+import UiSelect from '../../../components/ui/UiSelect.vue'
 import { useTagsPage } from './useTagsPage'
 
 const { t } = useI18n()
@@ -157,17 +158,19 @@ function clearSelection(): void {
     </button>
 
     <!-- 维度赋值：一签一维度；「未分类」= 清空 dimensionId -->
-    <select
+    <UiSelect
       v-model="batchDimId"
-      class="input h-8 w-32 py-0 text-[11px] shrink-0"
+      class="w-32 shrink-0"
+      compact
+      :options="[
+        { value: '', label: $t('tags.selection.assignDimension') },
+        { value: 'none', label: $t('tags.selection.dimensionNone') },
+        ...dims.map((d) => ({ value: d.id, label: d.name }))
+      ]"
       :disabled="page.pageBusy.value || dims.length === 0"
       :title="$t('tags.selection.pickDimension')"
       :aria-label="$t('tags.selection.batchDimensionAria')"
-    >
-      <option value="">{{ $t('tags.selection.assignDimension') }}</option>
-      <option value="none">{{ $t('tags.selection.dimensionNone') }}</option>
-      <option v-for="d in dims" :key="d.id" :value="d.id">{{ d.name }}</option>
-    </select>
+    />
     <button
       class="btn h-8 px-2 text-[11px]"
       :disabled="page.pageBusy.value || batchDimId === ''"
@@ -176,16 +179,18 @@ function clearSelection(): void {
       {{ $t('tags.selection.assign') }}
     </button>
 
-    <select
+    <UiSelect
       v-model="batchGroupId"
-      class="input h-8 w-32 py-0 text-[11px] shrink-0"
+      class="w-32 shrink-0"
+      compact
+      :options="[
+        { value: '', label: $t('tags.selection.joinGroup') },
+        ...groups.map((g) => ({ value: g.id, label: g.name }))
+      ]"
       :disabled="page.pageBusy.value || groups.length === 0"
       :title="groups.length === 0 ? $t('tags.selection.needGroupFirst') : $t('tags.selection.pickGroup')"
       :aria-label="$t('tags.selection.batchAddGroupAria')"
-    >
-      <option value="">{{ $t('tags.selection.joinGroup') }}</option>
-      <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
-    </select>
+    />
     <button
       class="btn h-8 px-2 text-[11px]"
       :disabled="page.pageBusy.value || batchGroupId === ''"

@@ -253,6 +253,12 @@
     "sort": {
       "label": "排序",
       "createdAt": "收录时间",
+      "fileModifiedAt": "修改时间",
+      "fileCreatedAt": "创建时间",
+      "mediaCreatedAt": "拍摄 / 媒体时间",
+      "size": "文件大小",
+      "resolution": "分辨率",
+      "duration": "时长",
       "title": "名称",
       "sourceUri": "来源路径",
       "fieldHint": "排序字段",

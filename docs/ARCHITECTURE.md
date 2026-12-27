@@ -82,7 +82,7 @@
   - `getTagProfile(id: Id): Promise<TagProfile | null>`
   - `setTagProfile(id: Id, profile: TagProfile | null): Promise<void>`
   - `createItem(item: Item): Promise<Item>`
-  - `updateItem( id: Id, patch: { title?: string status?: ItemStatus sourceUri?: string contentHash?: string | null size?: number | null fileModifiedAt?: string | null width?: number | null height?: number | null previewUri?: string | null } ): Promise<void>`
+  - `updateItem( id: Id, patch: { title?: string status?: ItemStatus sourceUri?: string contentHash?: string | null size?: number | null fileModifiedAt?: string | null fileCreatedAt?: string | null mediaCreatedAt?: string | null duration?: number | null width?: number | null height?: number | null previewUri?: string | null } ): Promise<void>`
   - `deleteItem(id: Id): Promise<void>`
   - `getItem(id: Id): Promise<Item | null>`
   - `queryItems(q: ItemsQuery): Promise<ItemHit[]>`

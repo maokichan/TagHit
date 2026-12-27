@@ -253,6 +253,12 @@
     "sort": {
       "label": "Sort",
       "createdAt": "Date added",
+      "fileModifiedAt": "Date modified",
+      "fileCreatedAt": "Date created",
+      "mediaCreatedAt": "Date taken / media",
+      "size": "Size",
+      "resolution": "Resolution",
+      "duration": "Duration",
       "title": "Name",
       "sourceUri": "Source path",
       "fieldHint": "Sort field",

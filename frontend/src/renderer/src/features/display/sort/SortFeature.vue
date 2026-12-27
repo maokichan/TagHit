@@ -1,30 +1,46 @@
 <script setup lang="ts">
 /**
  * 功能组件：排序（displayPanel 区块）。
- * 白名单 = 契约 ItemsQuery.order 三键（createdAt/title/sourceUri）；
- * listSortKeys 端点不在契约 v0，改为本地枚举。
+ * 白名单 = 契约 ItemsQuery.order（含收录/修改/创建/拍摄时间、大小、分辨率、时长、名称、路径）；
+ * 使用自绘 UiSelect 替代原生 <select>。
  */
 import { ArrowDownWideNarrow, ArrowUpWideNarrow } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useItemStore } from '../../../stores/item'
+import UiSelect from '../../../components/ui/UiSelect.vue'
+import { useItemStore, type SortOrder } from '../../../stores/item'
 
 const itemStore = useItemStore()
 const { t } = useI18n()
 
-const sortOptions = [
-  { key: 'createdAt', label: t('display.sort.createdAt') },
-  { key: 'title', label: t('display.sort.title') },
-  { key: 'sourceUri', label: t('display.sort.sourceUri') }
-] as const
+const sortOptions = computed(() => [
+  { value: 'createdAt', label: t('display.sort.createdAt') },
+  { value: 'fileModifiedAt', label: t('display.sort.fileModifiedAt') },
+  { value: 'fileCreatedAt', label: t('display.sort.fileCreatedAt') },
+  { value: 'mediaCreatedAt', label: t('display.sort.mediaCreatedAt') },
+  { value: 'size', label: t('display.sort.size') },
+  { value: 'resolution', label: t('display.sort.resolution') },
+  { value: 'duration', label: t('display.sort.duration') },
+  { value: 'title', label: t('display.sort.title') },
+  { value: 'sourceUri', label: t('display.sort.sourceUri') }
+])
+
+function onSelectSort(val: string): void {
+  itemStore.sortBy = val as SortOrder
+}
 </script>
 
 <template>
   <div>
     <div class="text-[11px] text-[var(--fg-dim)] mb-1.5">{{ $t('display.sort.label') }}</div>
     <div class="flex gap-1.5">
-      <select v-model="itemStore.sortBy" class="input flex-1 min-w-0 text-[12px]" :title="$t('display.sort.fieldHint')">
-        <option v-for="o in sortOptions" :key="o.key" :value="o.key">{{ o.label }}</option>
-      </select>
+      <UiSelect
+        class="flex-1 min-w-0"
+        :model-value="itemStore.sortBy"
+        :options="sortOptions"
+        :title="$t('display.sort.fieldHint')"
+        @update:model-value="onSelectSort"
+      />
       <button
         class="btn"
         :title="itemStore.sortDir === 'asc' ? $t('display.sort.asc') : $t('display.sort.desc')"

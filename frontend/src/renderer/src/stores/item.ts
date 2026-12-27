@@ -9,8 +9,17 @@ import type { Id, ItemsQuery, ScanSummary } from '@shared/contract'
 
 const PAGE_SIZE = 120
 
-/** 排序键（ItemsQuery 白名单：createdAt/title/sourceUri）。 */
-export type SortOrder = 'createdAt' | 'title' | 'sourceUri'
+/** 排序键（ItemsQuery 白名单：含文件时间/媒体时间/尺寸/分辨率/时长等）。 */
+export type SortOrder =
+  | 'createdAt'
+  | 'title'
+  | 'sourceUri'
+  | 'fileModifiedAt'
+  | 'fileCreatedAt'
+  | 'mediaCreatedAt'
+  | 'size'
+  | 'resolution'
+  | 'duration'
 
 /**
  * 条目 store：当前工作区的浏览视图（成员派生 + 声明投影）+ 过滤 + 分页。

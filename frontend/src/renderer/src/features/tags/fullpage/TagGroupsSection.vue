@@ -10,6 +10,7 @@ import { api } from '@shared/api'
 import type { Group, Id, Tag } from '@shared/contract'
 import { useTagStore } from '../../../stores/tag'
 import { confirmDialog } from '../../services/dialog'
+import UiSelect from '../../../components/ui/UiSelect.vue'
 import { useTagsPage } from './useTagsPage'
 
 const { t } = useI18n()
@@ -134,12 +135,10 @@ async function removeGroup(g: Group): Promise<void> {
   })
 }
 
-async function addToGroup(gid: Id, el: HTMLSelectElement): Promise<void> {
-  const tid = el.value
+async function addToGroup(gid: Id, tid: string): Promise<void> {
   if (tid === '' || page.pageBusy.value) return
   await groupAction(async () => {
     await api.groups.addMember(gid, tid)
-    el.value = ''
   })
 }
 
@@ -278,17 +277,20 @@ async function removeFromGroup(gid: Id, tid: Id): Promise<void> {
             </span>
           </div>
 
-          <select
-            class="input h-8 w-full py-0 text-[12px]"
+          <UiSelect
+            class="w-full"
+            model-value=""
+            :options="[
+              {
+                value: '',
+                label: candidatesOf(g.id).length === 0 ? $t('tags.groups.allAdded') : $t('tags.groups.addTag')
+              },
+              ...candidatesOf(g.id).map((opt) => ({ value: opt.id, label: opt.name }))
+            ]"
             :disabled="page.pageBusy.value || candidatesOf(g.id).length === 0"
             :aria-label="$t('tags.groups.addTagAria', { name: g.name })"
-            @change="addToGroup(g.id, $event.target as HTMLSelectElement)"
-          >
-            <option value="">
-              {{ candidatesOf(g.id).length === 0 ? $t('tags.groups.allAdded') : $t('tags.groups.addTag') }}
-            </option>
-            <option v-for="opt in candidatesOf(g.id)" :key="opt.id" :value="opt.id">{{ opt.name }}</option>
-          </select>
+            @change="addToGroup(g.id, $event)"
+          />
         </div>
       </div>
     </template>

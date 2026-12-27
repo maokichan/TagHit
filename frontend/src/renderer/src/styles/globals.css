@@ -372,7 +372,8 @@ body {
     .chip--on:active,
     .chip--solid:active,
     .chip--excluded:active,
-    .wb-tab:active {
+    .wb-tab:active,
+    .ui-select-trigger:active {
       transform: none;
     }
   }
@@ -496,5 +497,34 @@ body {
   }
   .doc hr {
     @apply border-[var(--border)] my-3;
+  }
+  /* 自绘下拉选择器（替代原生 <select>；全直角 + 1px 边框 + 浮层阴影例外②）。 */
+  .ui-select {
+    @apply relative min-w-0;
+  }
+  .ui-select-trigger {
+    @apply flex items-center justify-between gap-2 w-full bg-[var(--bg)]
+      border border-[var(--border)] px-2.5 py-1.5 text-[12px] text-[var(--fg)]
+      cursor-pointer select-none hover:border-[var(--border-hover)]
+      focus:outline-none focus:border-[var(--accent)]
+      disabled:opacity-40 disabled:cursor-not-allowed;
+    transition-property: border-color, color, background-color, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .ui-select-trigger--compact {
+    @apply h-8 px-2 py-0 text-[11px];
+  }
+  .ui-select-menu {
+    @apply absolute left-0 right-0 top-full mt-1 z-50 bg-[var(--bg-elev)]
+      border border-[var(--border)] shadow-lg max-h-60 overflow-y-auto py-0.5;
+  }
+  .ui-select-option {
+    @apply w-full text-left px-2.5 py-1.5 text-[12px] text-[var(--fg)]
+      flex items-center justify-between gap-2 cursor-pointer
+      hover:bg-[var(--bg-hover)];
+  }
+  .ui-select-option--on {
+    @apply text-[var(--accent)] bg-[var(--accent-soft)];
   }
 }
