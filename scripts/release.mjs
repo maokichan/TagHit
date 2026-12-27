@@ -118,7 +118,7 @@ if (!existsSync(zipPath)) {
 
 console.log(`\n=== [2/3] 打标并推送 git (${tag}) ===`)
 run('git', ['tag', tag])
-run('git', ['push', 'origin', 'main', '--follow-tags'])
+run('git', ['push', 'origin', 'main', tag])
 
 console.log(`\n=== [3/3] 创建 GitHub Release (${tag}) ===`)
 run('gh', ['release', 'create', tag, zipPath, '--title', `TagHit ${tag}`, '--generate-notes'])
