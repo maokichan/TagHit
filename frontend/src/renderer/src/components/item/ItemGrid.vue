@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Inbox } from 'lucide-vue-next'
 import type { ItemView } from '../../lib/viewModel'
 import { masonryRatioOf } from '../../lib/media'
@@ -130,6 +130,9 @@ function onScroll(): void {
     if (scrollEl.value) {
       scrollTop.value = scrollEl.value.scrollTop
       viewH.value = scrollEl.value.clientHeight
+      if (props.memKey != null) {
+        rememberView(props.memKey, scrollEl.value.scrollTop, props.items.length)
+      }
     }
   })
 }
@@ -178,11 +181,14 @@ watch(
   { flush: 'post', immediate: true }
 )
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
   if (props.memKey != null && scrollEl.value != null) {
-    // 深度 = 已加载条目数：与位置一起按视图签名记忆（返回时整页按深度取回，见 lib/scrollMemory）
+    // 必须在 onBeforeUnmount 读取：onUnmounted 时 DOM 已卸载且模板 ref 已置空（scrollTop 会丢失或为 0）
     rememberView(props.memKey, scrollEl.value.scrollTop, props.items.length)
   }
+})
+
+onUnmounted(() => {
   resizeObs?.disconnect()
   if (rafId) cancelAnimationFrame(rafId)
   // 框选手势挂在 window 上（拖出网格也不断线），卸载时必须收回
